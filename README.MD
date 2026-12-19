@@ -7,14 +7,17 @@ That allows multiple users to write, edit and share source code simultaneously i
 - React  + Vite
 - CSS
 - Monaco Editor
+
 **Backend**
 - Yjs
 - Node.js
 - Express.js
 - Yjs Websocket Provider
+
 **Database**
 - Supabase PostgreSQL
 - Yjs Persistence
+
 **Deployment**
 - Vercel
 - Render
