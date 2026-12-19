@@ -26,10 +26,10 @@ That allows multiple users to write, edit and share source code simultaneously i
 
 
 # Group Member
-John Clarke Ballega
-John Faustene Pepiga
-Kevin Cyrus Escorel
-Mark Anthony Cabanero
-Jirah Billones
-Britney Tan
-Wendel Elade
+- John Clarke Ballega
+- John Faustene Pepiga
+- Kevin Cyrus Escorel
+- Mark Anthony Cabanero
+- Jirah Billones
+- Britney Tan
+- Wendel Elade
