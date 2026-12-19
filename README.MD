@@ -1,10 +1,10 @@
 # Real-Time Collaborative Code Editor
-    the Project aims to develop a  web-based collaborative code editor 
+The Project aims to develop a  web-based collaborative code editor 
 That allows multiple users to write, edit and share source code simultaneously in real time.
 
 # Technology Stack:
 
-# Frontend:
+Frontend:
 React  + Vite
 CSS
 Monaco Editor
