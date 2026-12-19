@@ -10,10 +10,10 @@ CSS
 Monaco Editor
 Yjs
 Backend:
-Node.js
- Express.js
-Yjs Websocket Provider
-Database:
+-- Node.js
+-- Express.js
+-- Yjs Websocket Provider
+-- Database:
 Supabase PostgreSQL
  Yjs Persistence
 Deployment:
