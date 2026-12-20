@@ -1,9 +1,10 @@
-import { FILE_META } from '../../data/files.js';
+import { useWorkspace } from '../../context/workspaceContext.js';
 import Icon from '../ui/Icon.jsx';
 import './editor.css';
 
 export default function Breadcrumbs({ fileId, caret }) {
-  const meta = FILE_META[fileId] || { path: [fileId], symbols: [] };
+  const { workspace } = useWorkspace();
+  const meta = workspace.fileMeta[fileId] || { path: [fileId], symbols: [] };
   const parts = [...meta.path, ...meta.symbols];
   return (
     <div className="crumbs">
@@ -17,7 +18,7 @@ export default function Breadcrumbs({ fileId, caret }) {
       </span>
       <span className="crumbs__right">
         {caret && <span>Ln {caret.line}, Col {caret.col}</span>}
-        <span className="crumbs__saved"><Icon name="check" size={12} stroke={2.6} />Auto-saved · synced</span>
+        <span className="crumbs__saved"><Icon name="check" size={12} stroke={2.6} />Read-only preview</span>
       </span>
     </div>
   );

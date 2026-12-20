@@ -1,9 +1,11 @@
 import Button from '../ui/Button.jsx';
-import { USERS } from '../../data/users.js';
+import { useWorkspace } from '../../context/workspaceContext.js';
 import './editor.css';
 
 export default function VersionBanner({ version, onRestore, onBack }) {
-  const author = USERS[version.who];
+  const { workspace } = useWorkspace();
+  const author = workspace.users[version.who];
+  if (!author) return null;
   return (
     <div className="vbanner">
       <span className="vbanner__dot" style={{ background: author.color }} />

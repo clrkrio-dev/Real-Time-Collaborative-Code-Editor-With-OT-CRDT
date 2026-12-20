@@ -1,21 +1,19 @@
 import { useLiveMetrics } from '../../context/LiveMetricsContext.jsx';
-import { USERS } from '../../data/users.js';
+import { useWorkspace } from '../../context/workspaceContext.js';
 import './panel.css';
 
 export default function LiveSession() {
-  const { latency, ops, merged, tick } = useLiveMetrics();
+  const { latency, ops, merged } = useLiveMetrics();
+  const { workspace } = useWorkspace();
 
   const stats = [
     { label: 'LATENCY', value: latency, unit: 'ms', pct: Math.min(100, latency * 3.2), color: '#34D399' },
     { label: 'OPS / SEC', value: ops, unit: 'ops', pct: Math.min(100, ops * 1.8), color: '#7C5CFF' },
-    { label: 'AUTO-MERGED', value: merged, unit: 'conflicts', pct: 62, color: '#22D3EE' },
+    { label: 'AUTO-MERGED', value: merged, unit: 'conflicts', pct: Math.min(100, merged), color: '#22D3EE' },
   ];
-  const feed = [
-    { u: USERS.maya, text: `edited line ${14 + (tick % 3)}`, time: 'now' },
-    { u: USERS.leo, text: 'is reading apply()', time: '4s' },
-    { u: USERS.sofia, text: 'added a comment on line 5', time: '21s' },
-    { u: USERS.dev, text: 'joined the session', time: '1m' },
-  ];
+  const feed = workspace.activity
+    .map((item) => ({ ...item, user: workspace.users[item.who] }))
+    .filter((item) => item.user);
 
   return (
     <div className="session">
@@ -30,12 +28,13 @@ export default function LiveSession() {
       </div>
       <div className="session__feed">
         {feed.map((f) => (
-          <div className="feed" key={f.u.id} style={{ '--c': f.u.color }}>
+          <div className="feed" key={f.id} style={{ '--c': f.user.color }}>
             <i />
-            <span><b>{f.u.name}</b> {f.text}</span>
-            <time>{f.time}</time>
+            <span><b>{f.user.name}</b> {f.text}</span>
+            <time>{f.when}</time>
           </div>
         ))}
+        {feed.length === 0 && <p>No recent activity.</p>}
       </div>
     </div>
   );

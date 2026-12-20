@@ -5,20 +5,41 @@ import ActivityBar from './ActivityBar.jsx';
 import StatusBar from './StatusBar.jsx';
 import ConfirmDialog from '../ui/ConfirmDialog.jsx';
 import { LiveMetricsProvider } from '../../context/LiveMetricsContext.jsx';
-import { useAuth } from '../../context/AuthContext.jsx';
+import { WorkspaceProvider } from '../../context/WorkspaceContext.jsx';
+import { useWorkspace } from '../../context/workspaceContext.js';
 import './layout.css';
 
 /** Frame for every signed-in page. Pages read `requestLogout` through useOutletContext(). */
 export default function AppShell() {
-  const { logout } = useAuth();
+  return (
+    <WorkspaceProvider>
+      <AppShellContent />
+    </WorkspaceProvider>
+  );
+}
+
+function AppShellContent() {
   const navigate = useNavigate();
+  const { loading, error, refresh } = useWorkspace();
   const [confirming, setConfirming] = useState(false);
 
   const requestLogout = () => setConfirming(true);
   const confirmLogout = () => {
     navigate('/signed-out', { replace: true });
-    logout();
   };
+
+  if (loading) {
+    return <main className="workspace-state" role="status">Loading workspace…</main>;
+  }
+
+  if (error) {
+    return (
+      <main className="workspace-state" role="alert">
+        <p>Unable to load the workspace: {error}</p>
+        <button type="button" onClick={refresh}>Try again</button>
+      </main>
+    );
+  }
 
   return (
     <LiveMetricsProvider>
@@ -34,7 +55,7 @@ export default function AppShell() {
         {confirming && (
           <ConfirmDialog
             title="Log out of CollabCode?"
-            message="You will leave the live session. Unsaved changes are already synced to your team."
+            message="You will end your current session."
             confirmLabel="Log out"
             onConfirm={confirmLogout}
             onCancel={() => setConfirming(false)}

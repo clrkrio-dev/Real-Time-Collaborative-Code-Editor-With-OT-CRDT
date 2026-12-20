@@ -2,35 +2,43 @@ import { useEffect, useRef, useState } from 'react';
 import Avatar from '../ui/Avatar.jsx';
 import Icon from '../ui/Icon.jsx';
 import useChat from '../../hooks/useChat.js';
-import { USERS } from '../../data/users.js';
+import { useWorkspace } from '../../context/workspaceContext.js';
 import './chat.css';
 
 export default function ChatPanel() {
   const { messages, send } = useChat();
+  const { workspace } = useWorkspace();
   const [draft, setDraft] = useState('');
+  const [sendError, setSendError] = useState('');
   const endRef = useRef(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: 'end' });
   }, [messages.length]);
 
-  function submit(e) {
+  async function submit(e) {
     e.preventDefault();
-    send(draft);
-    setDraft('');
+    try {
+      await send(draft);
+      setSendError('');
+      setDraft('');
+    } catch (requestError) {
+      setSendError(requestError.message);
+    }
   }
 
+  const onlineCount = workspace.members.filter((member) => member.online).length;
   return (
     <aside className="chat" aria-label="Team chat">
       <div className="chat__head">
-        <div><strong>Team chat</strong><span># payments-api</span></div>
-        <span className="live-pill"><i />5 online</span>
+        <div><strong>Team chat</strong><span>{workspace.projects[0]?.name ? `# ${workspace.projects[0].name}` : 'No active session'}</span></div>
+        <span className="live-pill"><i />{onlineCount} online</span>
       </div>
 
       <div className="chat__list">
-        <div className="chat__day">Today</div>
         {messages.map((m, i) => {
-          const u = USERS[m.who];
+          const u = workspace.users[m.who];
+          if (!u) return null;
           return (
             <div key={m.id} className="msg" style={{ '--c': u.color, animationDelay: `${i < 4 ? i * 90 : 0}ms` }}>
               <Avatar user={u} size={28} />
@@ -41,12 +49,8 @@ export default function ChatPanel() {
             </div>
           );
         })}
+        {messages.length === 0 && <p>No messages yet.</p>}
         <div ref={endRef} />
-      </div>
-
-      <div className="chat__typing">
-        <span className="chat__dots" aria-hidden="true"><i /><i /><i /></span>
-        <span><b>Leo</b> is typing…</span>
       </div>
 
       <form className="chat__composer" onSubmit={submit}>
@@ -54,7 +58,8 @@ export default function ChatPanel() {
           <input type="text" aria-label="Message the team" placeholder="Message the team…" value={draft} onChange={(e) => setDraft(e.target.value)} />
           <button type="submit" className="chat__send" aria-label="Send message"><Icon name="send" size={15} /></button>
         </div>
-        <div className="chat__hint">Press Enter to send · visible to everyone in this session</div>
+        {sendError && <div className="form-error" role="alert">{sendError}</div>}
+        <div className="chat__hint">Press Enter to send</div>
       </form>
     </aside>
   );

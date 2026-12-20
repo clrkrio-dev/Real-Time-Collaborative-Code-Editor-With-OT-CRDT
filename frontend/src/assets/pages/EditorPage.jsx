@@ -7,13 +7,15 @@ import CodeEditor from '../components/editor/CodeEditor.jsx';
 import BottomPanel from '../components/panel/BottomPanel.jsx';
 import ChatPanel from '../components/chat/ChatPanel.jsx';
 import Toast from '../components/ui/Toast.jsx';
-import { FILE_CONTENTS } from '../data/files.js';
-import { VERSIONS } from '../data/versions.js';
-import './pages.css';
+import { useWorkspace } from '../context/workspaceContext.js';
+import '../styles/pages.css';
 
 export default function EditorPage() {
-  const [tabs, setTabs] = useState(['syncEngine.ts', 'crdt.ts', 'socket.ts']);
-  const [active, setActive] = useState('syncEngine.ts');
+  const { workspace } = useWorkspace();
+  const { files, versions } = workspace;
+  const fileIds = Object.keys(files);
+  const [tabs, setTabs] = useState(() => fileIds.slice(0, 3));
+  const [active, setActive] = useState(() => fileIds[0] ?? null);
   const [versionId, setVersionId] = useState(null);
   const [caret, setCaret] = useState(null);
   const [toast, setToast] = useState('');
@@ -24,11 +26,11 @@ export default function EditorPage() {
     return () => clearTimeout(id);
   }, [toast]);
 
-  const fileVersions = VERSIONS.filter((v) => v.file === active);
+  const fileVersions = versions.filter((v) => v.file === active);
   const version = fileVersions.find((v) => v.id === versionId) ?? null;
 
   function openFile(id) {
-    if (!FILE_CONTENTS[id]) return;
+    if (!files[id]) return;
     setTabs((t) => (t.includes(id) ? t : [...t, id]));
     setActive(id);
     setVersionId(null);
@@ -38,13 +40,14 @@ export default function EditorPage() {
     const next = tabs.filter((t) => t !== id);
     setTabs(next);
     if (id === active) {
-      setActive(next[Math.max(0, tabs.indexOf(id) - 1)]);
+      setActive(next[Math.max(0, tabs.indexOf(id) - 1)] ?? null);
       setVersionId(null);
     }
   }
 
   function restore() {
-    setToast(`${version.id} restored as v25`);
+    if (!version) return;
+    setToast(`${version.id} restored.`);
     setVersionId(null);
   }
 
@@ -57,10 +60,14 @@ export default function EditorPage() {
 
       <section className="editor-page__center">
         <EditorTabs tabs={tabs} activeId={active} onSelect={openFile} onClose={closeTab} />
-        <Breadcrumbs fileId={active} caret={caret} />
-        <CodeEditor key={active} fileId={active} version={version} onRestore={restore} onBack={() => setVersionId(null)} onCaret={setCaret}>
-          <Toast message={toast} />
-        </CodeEditor>
+        {active ? (
+          <>
+            <Breadcrumbs fileId={active} caret={caret} />
+            <CodeEditor key={active} fileId={active} version={version} onRestore={restore} onBack={() => setVersionId(null)} onCaret={setCaret}>
+              <Toast message={toast} />
+            </CodeEditor>
+          </>
+        ) : <div className="editor-empty">No files are available in this workspace.</div>}
         <BottomPanel />
       </section>
 

@@ -4,19 +4,21 @@ import VersionList from '../components/history/VersionList.jsx';
 import Button from '../components/ui/Button.jsx';
 import Avatar from '../components/ui/Avatar.jsx';
 import Toast from '../components/ui/Toast.jsx';
-import { VERSIONS } from '../data/versions.js';
-import { USERS } from '../data/users.js';
-import './pages.css';
+import { useWorkspace } from '../context/workspaceContext.js';
+import '../styles/pages.css';
 
 export default function HistoryPage() {
-  const [selectedId, setSelectedId] = useState(VERSIONS[0].id);
+  const { workspace } = useWorkspace();
+  const { versions, users } = workspace;
+  const [selectedId, setSelectedId] = useState(versions[0]?.id ?? null);
   const [toast, setToast] = useState('');
   const navigate = useNavigate();
-  const v = VERSIONS.find((x) => x.id === selectedId);
-  const author = USERS[v.who];
+  const v = versions.find((x) => x.id === selectedId);
+  const author = v ? users[v.who] : null;
 
   function restore() {
-    setToast(`${v.id} restored as v25`);
+    if (!v) return;
+    setToast(`${v.id} restored.`);
     setTimeout(() => setToast(''), 3000);
   }
 
@@ -31,10 +33,10 @@ export default function HistoryPage() {
 
       <div className="history">
         <section className="card" style={{ padding: '8px 0' }}>
-          <VersionList versions={VERSIONS} selectedId={selectedId} onSelect={setSelectedId} showLive={false} showFile />
+          <VersionList versions={versions} selectedId={selectedId} onSelect={setSelectedId} showLive={false} showFile />
         </section>
 
-        <section className="card">
+        {v && author ? <section className="card">
           <div className="detail__top">
             <Avatar user={author} size={36} ring />
             <h2>{v.msg}</h2>
@@ -50,7 +52,7 @@ export default function HistoryPage() {
             <Button onClick={restore}>Restore this version</Button>
             <Button variant="ghost" onClick={() => navigate('/app/editor')}>Open in editor</Button>
           </div>
-        </section>
+        </section> : <section className="card"><h2>No saved versions yet.</h2></section>}
       </div>
       <Toast message={toast} />
     </div>

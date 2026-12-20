@@ -3,14 +3,15 @@ import { Link } from 'react-router-dom';
 import Icon from '../ui/Icon.jsx';
 import Button from '../ui/Button.jsx';
 import Avatar, { AvatarStack } from '../ui/Avatar.jsx';
-import { USER_LIST } from '../../data/users.js';
 import { useAuth } from '../../context/AuthContext.jsx';
+import { useWorkspace } from '../../context/workspaceContext.js';
 import './layout.css';
 
 const MENU = ['File', 'Edit', 'Selection', 'View', 'Run', 'Help'];
 
 export default function TitleBar({ onLogout }) {
   const { user } = useAuth();
+  const { workspace } = useWorkspace();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -41,13 +42,13 @@ export default function TitleBar({ onLogout }) {
       <div className="titlebar__search">
         <div className="titlebar__pill">
           <Icon name="search" size={13} />
-          <span>payments-api <span aria-hidden="true">—</span> syncEngine.ts</span>
+          <span>{workspace.projects[0]?.name || 'Workspace'} <span aria-hidden="true">—</span> {workspace.fileTree.find((item) => item.type === 'file')?.name || 'No file selected'}</span>
         </div>
       </div>
 
       <div className="titlebar__right">
-        <AvatarStack users={USER_LIST} />
-        <span className="live-pill"><i />Live</span>
+        <AvatarStack users={workspace.userList} />
+        {workspace.projects[0]?.live && <span className="live-pill"><i />Live</span>}
         <Button size="sm">Share</Button>
 
         <div className="usermenu" ref={ref}>

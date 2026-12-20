@@ -2,27 +2,32 @@ import { useState } from 'react';
 import Avatar from '../components/ui/Avatar.jsx';
 import Badge from '../components/ui/Badge.jsx';
 import Button from '../components/ui/Button.jsx';
-import { MEMBERS } from '../data/users.js';
-import './pages.css';
+import { useWorkspace } from '../context/workspaceContext.js';
+import '../styles/pages.css';
 
 export default function TeamPage() {
   const [following, setFollowing] = useState(null);
   const [email, setEmail] = useState('');
   const [role, setRole] = useState('Editor');
   const [error, setError] = useState('');
-  const [pending, setPending] = useState([]);
+  const { workspace, sendInvite } = useWorkspace();
+  const { members, invites } = workspace;
 
-  const online = MEMBERS.filter((m) => m.online).length;
+  const online = members.filter((m) => m.online).length;
 
-  function invite(e) {
+  async function invite(e) {
     e.preventDefault();
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
       setError('Enter a valid email address.');
       return;
     }
     setError('');
-    setPending((p) => [...p, { email: email.trim(), role }]);
-    setEmail('');
+    try {
+      await sendInvite(email.trim(), role);
+      setEmail('');
+    } catch (requestError) {
+      setError(requestError.message);
+    }
   }
 
   return (
@@ -30,7 +35,7 @@ export default function TeamPage() {
       <div className="page__head">
         <div>
           <h1>Team</h1>
-          <p>{online} of {MEMBERS.length} members are in a session right now.</p>
+          <p>{online} of {members.length} members are in a session right now.</p>
         </div>
       </div>
 
@@ -38,7 +43,7 @@ export default function TeamPage() {
         <section className="card">
           <h2>Members</h2>
           <ul className="members">
-            {MEMBERS.map((m) => {
+            {members.map((m) => {
               const on = following === m.id;
               return (
                 <li key={m.id} className={m.online ? '' : 'members__off'}>
@@ -55,6 +60,7 @@ export default function TeamPage() {
                 </li>
               );
             })}
+            {members.length === 0 && <li>No team members yet.</li>}
           </ul>
         </section>
 
@@ -76,15 +82,15 @@ export default function TeamPage() {
             <Button type="submit" block icon="mail">Send invite</Button>
           </form>
 
-          {pending.length > 0 && (
+          {invites.length > 0 && (
             <ul className="members" style={{ marginTop: 18 }}>
-              {pending.map((p, i) => (
-                <li key={i}>
+              {invites.map((p) => (
+                <li key={p.id}>
                   <div className="members__who">
                     <div className="members__name">{p.email}</div>
                     <div className="members__activity">{p.role}</div>
                   </div>
-                  <Badge tone="warn">PENDING</Badge>
+                  <Badge tone="warn">{p.status.toUpperCase()}</Badge>
                 </li>
               ))}
             </ul>

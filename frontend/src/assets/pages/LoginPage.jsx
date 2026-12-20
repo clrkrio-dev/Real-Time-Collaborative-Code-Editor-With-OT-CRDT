@@ -3,7 +3,6 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Brand from '../components/ui/Brand.jsx';
 import Button from '../components/ui/Button.jsx';
 import Icon from '../components/ui/Icon.jsx';
-import HeroPreview from '../components/auth/HeroPreview.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import './login.css';
 
@@ -48,7 +47,10 @@ export default function LoginPage() {
             <h1>Write code together, in real time.</h1>
             <p>Live cursors, conflict-free merging, team chat and full version history in one workspace.</p>
           </div>
-          <div className="login__preview" style={{ marginTop: 32 }}><HeroPreview /></div>
+          <div className="login__preview" aria-hidden="true">
+            <div className="login__preview-bar"><i /><i /><i /></div>
+            <div className="login__preview-lines"><i /><i /><i /><i /><i /><i /></div>
+          </div>
         </div>
         <div className="login__feats">
           <span><Icon name="check" size={14} stroke={2.6} />Conflict-free sync</span>
@@ -92,7 +94,7 @@ export default function LoginPage() {
           <div className="login__or">or</div>
           <Button variant="ghost" size="lg" block icon="bolt" onClick={demo}>Continue as demo user</Button>
 
-          <p className="login__note">Demo build: any valid email and a 6+ character password will work.</p>
+          <p className="login__note">Sign-in is limited to the demo account in this build.</p>
         </form>
       </main>
     </div>

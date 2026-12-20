@@ -4,7 +4,7 @@ import Button from '../components/ui/Button.jsx';
 import Toggle from '../components/ui/Toggle.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useSettings } from '../context/SettingsContext.jsx';
-import './pages.css';
+import '../styles/pages.css';
 
 const OPTIONS = [
   { key: 'cursorLabels', title: 'Cursor name labels', desc: 'Show a name flag above each collaborator’s cursor.' },

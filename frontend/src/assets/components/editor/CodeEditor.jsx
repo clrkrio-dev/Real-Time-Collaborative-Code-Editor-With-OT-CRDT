@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FILE_CONTENTS } from '../../data/files.js';
-import { USERS } from '../../data/users.js';
 import { tokenize } from '../../lib/highlight.js';
 import useCursors from '../../hooks/useCursors.js';
 import { useSettings } from '../../context/SettingsContext.jsx';
+import { useWorkspace } from '../../context/workspaceContext.js';
 import RemoteCursor from './RemoteCursor.jsx';
 import Minimap from './Minimap.jsx';
 import VersionBanner from './VersionBanner.jsx';
@@ -18,7 +17,9 @@ const mix = (color, pct) => `color-mix(in srgb, ${color} ${pct}%, transparent)`;
  */
 export default function CodeEditor({ fileId, version, onRestore, onBack, onCaret, children }) {
   const { settings } = useSettings();
-  const lines = useMemo(() => FILE_CONTENTS[fileId].split('\n'), [fileId]);
+  const { workspace } = useWorkspace();
+  const { files, users } = workspace;
+  const lines = useMemo(() => (files[fileId] || '').split('\n'), [fileId, files]);
   const rows = useMemo(() => lines.map(tokenize), [lines]);
   const remote = useCursors(fileId, settings.animations);
 
@@ -35,7 +36,7 @@ export default function CodeEditor({ fileId, version, onRestore, onBack, onCaret
   tint[me.line] = 'rgba(255,255,255,.045)';
 
   const marks = version ? new Set(version.lines) : null;
-  const vColor = version ? USERS[version.who].color : null;
+  const vColor = version ? users[version.who]?.color : null;
 
   function place(i, e) {
     const charW = probe.current.getBoundingClientRect().width / 10;
@@ -44,7 +45,7 @@ export default function CodeEditor({ fileId, version, onRestore, onBack, onCaret
     setMe({ line: i, col: Math.max(0, Math.min(lines[i].length, col)) });
   }
 
-  const markers = [...remote.map((c) => ({ line: c.line, color: c.user.color })), { line: me.line, color: USERS.you.color }];
+  const markers = [...remote.map((c) => ({ line: c.line, color: c.user.color })), { line: me.line, color: users.you.color }];
 
   return (
     <div className="code">
@@ -66,7 +67,7 @@ export default function CodeEditor({ fileId, version, onRestore, onBack, onCaret
           {remote.map((c) => (
             <RemoteCursor key={c.id} user={c.user} line={c.line} col={c.col} end={c.end} label={settings.cursorLabels} />
           ))}
-          <RemoteCursor user={USERS.you} line={me.line} col={me.col} label={false} />
+          <RemoteCursor user={users.you} line={me.line} col={me.col} label={false} />
           <span ref={probe} className="code__probe" aria-hidden="true">0000000000</span>
         </div>
       </div>

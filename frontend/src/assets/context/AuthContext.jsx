@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { safeGet, safeRemove, safeSet } from '../lib/storage.js';
 
 const KEY = 'collab.session';
+const DEMO_ACCOUNT = { email: 'demo@collabcode.dev', name: 'Demo User' };
 const AuthContext = createContext(null);
 
 function readSession() {
@@ -13,15 +14,8 @@ function readSession() {
   }
 }
 
-function nameFromEmail(email) {
-  return email
-    .split('@')[0]
-    .replace(/[._-]+/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 /**
- * Mock auth. Swap `login` for a real API call; the rest of the app only reads `user`.
+ * Demo-only auth. Replace this with a real auth API when one is available.
  */
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(readSession);
@@ -33,15 +27,17 @@ export function AuthProvider({ children }) {
 
   const login = useCallback(
     async ({ email, password, remember }) => {
-      await new Promise((r) => setTimeout(r, 900));
       if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error('Enter a valid email address.');
+      if (email.trim().toLowerCase() !== DEMO_ACCOUNT.email) {
+        throw new Error('This build only supports the demo account.');
+      }
       if (password.length < 6) throw new Error('Password must be at least 6 characters.');
-      start({ email, name: nameFromEmail(email) }, remember);
+      start(DEMO_ACCOUNT, remember);
     },
     [start]
   );
 
-  const loginDemo = useCallback(() => start({ email: 'demo@collabcode.dev', name: 'Demo User' }, false), [start]);
+  const loginDemo = useCallback(() => start(DEMO_ACCOUNT, false), [start]);
 
   const logout = useCallback(() => {
     safeRemove(KEY);

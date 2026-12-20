@@ -4,20 +4,21 @@ import Badge from '../components/ui/Badge.jsx';
 import { AvatarStack } from '../components/ui/Avatar.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useLiveMetrics } from '../context/LiveMetricsContext.jsx';
-import { PROJECTS, ACTIVITY } from '../data/projects.js';
-import { USERS } from '../data/users.js';
-import './pages.css';
+import { useWorkspace } from '../context/workspaceContext.js';
+import '../styles/pages.css';
 
 export default function DashboardPage() {
   const { user } = useAuth();
   const { latency, ops, merged } = useLiveMetrics();
+  const { workspace } = useWorkspace();
   const navigate = useNavigate();
   const open = () => navigate('/app/editor');
+  const { projects, activity, users, members } = workspace;
 
   const kpis = [
-    { label: 'Active sessions', value: '3', hint: '2 in your team' },
-    { label: 'Collaborators online', value: '5', hint: 'of 7 members' },
-    { label: 'Merges today', value: String(128 + merged), hint: '0 conflicts open' },
+    { label: 'Active sessions', value: projects.filter((project) => project.live).length, hint: 'Currently live' },
+    { label: 'Collaborators online', value: members.filter((member) => member.online).length, hint: `of ${members.length} members` },
+    { label: 'Merges today', value: merged, hint: 'Synced from workspace' },
     { label: 'Sync latency', value: `${latency} ms`, hint: `${ops} ops / sec` },
   ];
 
@@ -48,7 +49,7 @@ export default function DashboardPage() {
         <section className="card" style={{ animationDelay: '280ms' }}>
           <h2>Recent sessions</h2>
           <div className="projects">
-            {PROJECTS.map((p) => (
+            {projects.map((p) => (
               <article className="project" key={p.id}>
                 <div className="project__top">
                   <span className="project__name">{p.name}</span>
@@ -56,20 +57,22 @@ export default function DashboardPage() {
                 </div>
                 <p className="project__desc">{p.desc}</p>
                 <div className="project__foot">
-                  <AvatarStack users={p.users.map((u) => USERS[u])} size={24} />
+                  <AvatarStack users={p.users.map((u) => users[u]).filter(Boolean)} size={24} />
                   <span className="project__meta">{p.lang} · {p.edited}</span>
                 </div>
                 <Button size="sm" variant="ghost" onClick={open}>Open session</Button>
               </article>
             ))}
+            {projects.length === 0 && <p>No sessions yet.</p>}
           </div>
         </section>
 
         <section className="card" style={{ animationDelay: '350ms' }}>
           <h2>Team activity</h2>
           <ul className="activity-list">
-            {ACTIVITY.map((a) => {
-              const u = USERS[a.who];
+            {activity.map((a) => {
+              const u = users[a.who];
+              if (!u) return null;
               return (
                 <li key={a.id} style={{ '--c': u.color }}>
                   <span><b>{u.name}</b> {a.text}</span>
@@ -77,6 +80,7 @@ export default function DashboardPage() {
                 </li>
               );
             })}
+            {activity.length === 0 && <li>No recent activity.</li>}
           </ul>
         </section>
       </div>

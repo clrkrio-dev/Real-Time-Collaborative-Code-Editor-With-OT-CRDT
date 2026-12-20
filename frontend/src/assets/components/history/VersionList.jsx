@@ -1,4 +1,4 @@
-import { USERS } from '../../data/users.js';
+import { useWorkspace } from '../../context/workspaceContext.js';
 import './history.css';
 
 /**
@@ -6,6 +6,8 @@ import './history.css';
  * `selectedId` null means "live".
  */
 export default function VersionList({ versions, selectedId, onSelect, showLive = true, showFile = false }) {
+  const { workspace } = useWorkspace();
+  const { users } = workspace;
   return (
     <ul className="vlist">
       {showLive && (
@@ -20,13 +22,14 @@ export default function VersionList({ versions, selectedId, onSelect, showLive =
             <span className="vitem__rail"><i className="vitem__dot" /><i className="vitem__line" /></span>
             <span className="vitem__main">
               <span className="vitem__msg">Live session</span>
-              <span className="vitem__meta">Everyone · autosaving</span>
+              <span className="vitem__meta">Current workspace state</span>
             </span>
           </button>
         </li>
       )}
       {versions.map((v) => {
-        const u = USERS[v.who];
+        const u = users[v.who];
+        if (!u) return null;
         return (
           <li key={v.id}>
             <button

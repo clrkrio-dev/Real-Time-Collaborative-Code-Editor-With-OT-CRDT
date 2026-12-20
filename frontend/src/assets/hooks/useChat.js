@@ -1,14 +1,14 @@
-import { useCallback, useState } from 'react';
-import { INITIAL_MESSAGES } from '../data/chat.js';
+import { useCallback } from 'react';
+import { useWorkspace } from '../context/workspaceContext.js';
 
 export default function useChat() {
-  const [messages, setMessages] = useState(INITIAL_MESSAGES);
+  const { workspace, sendMessage } = useWorkspace();
 
-  const send = useCallback((text) => {
+  const send = useCallback(async (text) => {
     const clean = text.trim();
     if (!clean) return;
-    setMessages((m) => [...m, { id: Date.now(), who: 'you', time: 'now', text: clean }]);
-  }, []);
+    await sendMessage(clean);
+  }, [sendMessage]);
 
-  return { messages, send };
+  return { messages: workspace.messages, send };
 }
