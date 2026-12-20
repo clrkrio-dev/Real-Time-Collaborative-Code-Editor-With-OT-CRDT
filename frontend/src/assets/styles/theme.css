@@ -1,0 +1,80 @@
+:root {
+  --bg: #0a0c10;
+  --bg-1: #0d1016;
+  --bg-2: #0f1218;
+  --bg-3: #12161e;
+  --bg-code: #0b0d12;
+  --line: #1b212c;
+  --line-2: #232a37;
+  --line-3: #2a3140;
+  --text: #d6ddeb;
+  --text-hi: #e4e9f4;
+  --text-mid: #aeb7c9;
+  --muted: #8b94a7;
+  --accent: #7c5cff;
+  --accent-2: #4f8cff;
+  --grad: linear-gradient(135deg, #7c5cff, #4f8cff);
+  --ok: #34d399;
+  --ok-soft: rgba(52, 211, 153, 0.12);
+  --warn: #fbbf24;
+  --err: #fb7185;
+  --font: 'Inter', system-ui, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+button { font: inherit; cursor: pointer; }
+input, select { font: inherit; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+  outline: 2px solid #a48bff;
+  outline-offset: -2px;
+}
+a { color: inherit; text-decoration: none; }
+h1, h2, h3, p { margin: 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+
+* { scrollbar-width: thin; scrollbar-color: #2a3140 transparent; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* syntax tokens, shared by the editor and the login preview */
+.tok--comment { color: #7a86a0; }
+.tok--string { color: #9ece6a; }
+.tok--keyword { color: #bb9af7; }
+.tok--this { color: #f7768e; }
+.tok--number { color: #ff9e64; }
+.tok--fn { color: #7aa2f7; }
+.tok--type { color: #2ac3de; }
+.tok--prop { color: #73daca; }
+.tok--ident { color: #c0caf5; }
+.tok--plain { color: #9aa5ce; }
+
+/* animations */
+@keyframes caret { 0%, 45% { opacity: 1; } 60%, 90% { opacity: 0.12; } 100% { opacity: 1; } }
+@keyframes livePulse { from { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.6); } to { box-shadow: 0 0 0 9px rgba(52, 211, 153, 0); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes slideDown { from { opacity: 0; transform: translateY(-12px); } to { opacity: 1; transform: none; } }
+@keyframes toastIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes flagIn { from { opacity: 0; transform: translateY(4px) scale(0.9); } to { opacity: 1; transform: none; } }
+@keyframes dots { 0%, 80%, 100% { transform: translateY(0); opacity: 0.45; } 40% { transform: translateY(-4px); opacity: 1; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+[data-motion='off'] *, [data-motion='off'] *::before, [data-motion='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}
