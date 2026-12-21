@@ -1,6 +1,6 @@
 collaborative-code-editor/
 │
-├── client/                         # React Frontend
+├── client/                         
 │   ├── public/
 │   │   ├── favicon.ico
 │   │   └── index.html
@@ -67,7 +67,7 @@ collaborative-code-editor/
 │   ├── package.json
 │   └── vite.config.js
 │
-├── server/                         # Node.js Backend
+├── server/                        
 │   ├── src/
 │   │   ├── config/
 │   │   │   ├── database.js
@@ -123,13 +123,13 @@ collaborative-code-editor/
 │   ├── .env
 │   └── package.json
 │
-├── shared/                         # Shared types and constants
+├── shared/                         
 │   ├── constants/
 │   │   └── events.js
 │   └── types/
 │       └── collaboration.js
 │
-├── docs/                           # Project Documentation
+├── docs/                           
 │   ├── system-architecture.md
 │   ├── database-design.md
 │   ├── api-documentation.md
