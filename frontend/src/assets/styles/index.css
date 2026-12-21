@@ -7,7 +7,7 @@
 
   color-scheme: dark;
   color: #f8fafc;
-  background-color: #030712;
+  background-color: #020617;
 
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -20,12 +20,31 @@ body {
   min-width: 320px;
   min-height: 100vh;
   overflow-x: hidden;
-  background-color: #030712;
-  background-image: 
-    radial-gradient(circle at 80% 20%, rgba(37, 99, 235, 0.15) 0%, transparent 45%),
-    radial-gradient(circle at 15% 35%, rgba(59, 130, 246, 0.12) 0%, transparent 40%),
-    radial-gradient(circle at 50% -10%, rgba(29, 78, 216, 0.1) 0%, transparent 50%);
+  background-color: #020617 !important;
+  background-image:
+    radial-gradient(
+      ellipse 130% 100% at 90% 15%,
+      rgba(37, 99, 235, 0.45) 0%,
+      rgba(37, 99, 235, 0.18) 30%,
+      transparent 60%
+    ),
+    radial-gradient(
+      ellipse 100% 80% at 75% 35%,
+      rgba(59, 130, 246, 0.25) 0%,
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse 80% 60% at 15% 50%,
+      rgba(29, 78, 216, 0.12) 0%,
+      transparent 50%
+    ),
+    radial-gradient(
+      circle at 50% -10%,
+      rgba(37, 99, 235, 0.1) 0%,
+      transparent 40%
+    ) !important;
   background-attachment: fixed;
+  background-repeat: no-repeat;
 }
 
 * {
