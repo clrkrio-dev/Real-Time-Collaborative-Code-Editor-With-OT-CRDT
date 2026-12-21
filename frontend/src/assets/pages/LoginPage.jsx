@@ -4,7 +4,7 @@ import Brand from '../components/ui/Brand.jsx';
 import Button from '../components/ui/Button.jsx';
 import Icon from '../components/ui/Icon.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import './login.css';
+import './styles/login.css';
 
 export default function LoginPage() {
   const { user, login, loginDemo } = useAuth();
