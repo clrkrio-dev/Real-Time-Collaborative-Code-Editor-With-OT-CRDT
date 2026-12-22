@@ -17,7 +17,7 @@ export default function Login({ onBack, onEnter }) {
       <header className="landing-header">
         <div className="brand">
           <Logo size={24} />
-          <strong>Tandem</strong>
+          <strong>CodeDuo</strong>
         </div>
         <button className="back-home" onClick={onBack}>Back to home</button>
       </header>

@@ -17,6 +17,7 @@ const PATHS = {
   folder: 'M3 6h6l2 3h10v11H3z',
   plus: 'M12 5v14M5 12h14',
   logout: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
+  account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c.8-4 3.5-6 8-6s7.2 2 8 6',
 }
 
 export default function Icon({ name, size = 18 }) {
@@ -28,8 +29,9 @@ export default function Icon({ name, size = 18 }) {
 }
 
 export const Logo = ({ size = 18 }) => (
-  <svg width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
-    <rect x="2" y="5" width="16" height="16" rx="5" fill="#5eead4" />
-    <rect x="10" y="9" width="16" height="16" rx="5" fill="#ff8a70" opacity=".9" />
+  <svg className="codeduo-icon" width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
+    <path d="m10 7-6 7 6 7" fill="none" stroke="#5eead4" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="m18 7 6 7-6 7" fill="none" stroke="#ff8a70" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="m16 9-4 10" fill="none" stroke="#7cc4ff" strokeWidth="2.4" strokeLinecap="round" />
   </svg>
 )

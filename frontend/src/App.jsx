@@ -3,6 +3,7 @@ import * as Y from 'yjs'
 import monaco, { languageOf } from './utils/editorConfig.js'
 import { createWorkspace, snapshot } from './services/collaboration.js'
 import { runCode } from './utils/runner.js'
+import ResizeHandle from './components/Common/ResizeHandle.jsx'
 import Navbar from './components/Common/Navbar.jsx'
 import ActivityBar from './components/Common/ActivityBar.jsx'
 import Sidebar from './components/Common/Sidebar.jsx'
@@ -34,8 +35,14 @@ export default function App() {
   const [active, setActive] = useState(WELCOME)
   const [view, setView] = useState('files')
   const [layout, setLayout] = useState({ sidebar: true, panel: false, chat: false, split: false })
+  const [panelSizes, setPanelSizes] = useState({
+    sidebar: window.innerWidth <= 720 ? 180 : 250,
+    chat: 270,
+    terminal: 190,
+    split: 50,
+  })
   const [settings, setSettings] = useState({ theme: 'dark', fontSize: 14, tabSize: 2, minimap: true, wordWrap: false })
-  const [terminal, setTerminal] = useState(['Tandem terminal. Type "help" for commands.'])
+  const [terminal, setTerminal] = useState(['CodeDuo terminal. Type "help" for commands.'])
   const [cursor, setCursor] = useState({ lineNumber: 1, column: 1 })
   const [palette, setPalette] = useState(false)
   const [dialog, setDialog] = useState(null)
@@ -81,6 +88,7 @@ export default function App() {
   const toggle = (key) => setLayout((l) => ({ ...l, [key]: !l[key] }))
   const show = (id) => { setView(id); setLayout((l) => ({ ...l, sidebar: true })) }
   const set = (key, value) => setSettings((s) => ({ ...s, [key]: value }))
+  const resize = (key, value) => setPanelSizes((sizes) => ({ ...sizes, [key]: value }))
   const print = (...lines) => setTerminal((t) => [...t, ...lines].slice(-300))
 
   const write = (name, text) => {
@@ -163,7 +171,7 @@ export default function App() {
     Go: [['Go to file', actions.palette], ['Go to line', act('editor.action.gotoLine'), 'Ctrl+G'], ['Welcome page', () => open(WELCOME)]],
     Run: [['Run file', () => run(), 'Ctrl+Enter']],
     Terminal: [['Open terminal', () => setLayout((l) => ({ ...l, panel: true }))], ['Clear terminal', () => setTerminal([])]],
-    Help: [['About Tandem', () => setDialog({ title: 'Tandem', text: 'A collaborative editor built with React, Monaco and Yjs.', onOk: () => {} })]],
+    Help: [['About CodeDuo', () => setDialog({ title: 'CodeDuo', text: 'A collaborative editor built with React, Monaco and Yjs.', onOk: () => {} })]],
   }
 
   useEffect(() => {
@@ -187,7 +195,7 @@ export default function App() {
   }
 
   if (windowState !== 'open') {
-    return <div className="reopen"><button className="primary" onClick={() => setWindowState('open')}><Logo /> {windowState === 'closed' ? 'Reopen Tandem' : 'Restore Tandem'}</button></div>
+    return <div className="reopen"><button className="primary" onClick={() => setWindowState('open')}><Logo /> {windowState === 'closed' ? 'Reopen CodeDuo' : 'Restore CodeDuo'}</button></div>
   }
 
   const commands = [
@@ -205,10 +213,10 @@ export default function App() {
       <style>{cursorCss}</style>
       <input ref={fileInput} type="file" multiple hidden onChange={importFiles} />
       <input ref={folderInput} type="file" webkitdirectory="" hidden onChange={importFiles} />
-      <Navbar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} onLogout={() => navigate('logout')} />
+      <Navbar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} />
       <div className="body">
-        <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} />
-        {layout.sidebar && <Sidebar view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} settings={settings} actions={actions} />}
+        <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} onLogout={() => navigate('logout')} />
+        {layout.sidebar && <Sidebar view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} account={me} settings={settings} actions={actions} />}
         <main>
           <div className="tabs">
             {tabs.map((t) => (

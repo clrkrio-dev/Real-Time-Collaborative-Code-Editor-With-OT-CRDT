@@ -73,7 +73,20 @@ function Settings({ settings, set }) {
   )
 }
 
-const TITLES = { files: 'Explorer', search: 'Search', branch: 'Source control', run: 'Run', people: 'Collaborators', gear: 'Settings' }
+function Account({ account }) {
+  return (
+    <>
+      <div className="account-profile">
+        <span className="account-avatar" style={{ '--account-color': account.color }}>{account.name.slice(0, 1).toUpperCase()}</span>
+        <span><b>{account.name}</b><small>Current profile</small></span>
+      </div>
+      <p className="muted">This profile name and cursor colour identify you in shared sessions.</p>
+      <div className="account-color"><i className="dot" style={{ background: account.color }} /> Cursor colour</div>
+    </>
+  )
+}
+
+const TITLES = { files: 'Explorer', search: 'Search', branch: 'Source control', run: 'Run', people: 'Collaborators', account: 'Account', gear: 'Settings' }
 
 export default function Sidebar({ view, ...p }) {
   return (
@@ -98,6 +111,7 @@ export default function Sidebar({ view, ...p }) {
           <p className="muted">Open this app in a second tab to see another cursor.</p>
         </>
       )}
+      {view === 'account' && <Account account={p.account} />}
       {view === 'gear' && <Settings settings={p.settings} set={p.actions.set} />}
     </aside>
   )

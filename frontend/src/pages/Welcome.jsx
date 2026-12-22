@@ -10,7 +10,7 @@ export default function Welcome({ names, actions }) {
   return (
     <div className="welcome">
       <div className="welcome-inner">
-        <h1>Tandem</h1>
+        <h1>CodeDuo</h1>
         <p className="tagline">Write code side by side, from anywhere.</p>
         <section className="hero">
           <div>

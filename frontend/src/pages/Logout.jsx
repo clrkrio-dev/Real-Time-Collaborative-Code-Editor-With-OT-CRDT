@@ -6,7 +6,7 @@ export default function Logout({ onLogin, onHome }) {
       <header className="landing-header">
         <button className="brand" onClick={onHome}>
           <Logo size={24} />
-          <strong>Tandem</strong>
+          <strong>CodeDuo</strong>
         </button>
       </header>
 
