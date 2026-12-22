@@ -17,3 +17,10 @@ button.tree__row:hover { background: rgba(255,255,255,.05); }
 .timeline { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .timeline__body { flex: 1; min-height: 0; overflow: auto; padding: 6px 0; }
 .timeline__empty { padding: 14px; color: var(--muted); font-size: 12px; }
+
+.editor-page__side-tabs { display: flex; align-items: stretch; flex: none; height: 36px; border-bottom: 1px solid var(--line); }
+.editor-page__side-tabs button { display: flex; align-items: center; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); font-size: 11px; }
+.editor-page__side-tabs button[aria-selected="true"] { border-bottom-color: var(--accent); color: var(--text-hi); }
+.editor-page__side-tabs .editor-page__side-close { justify-content: center; width: 32px; margin-left: auto; padding: 0; border-bottom: 0; }
+.editor-page__side-tabs .editor-page__side-close:hover { background: rgba(255,255,255,.07); color: #fff; }
+.editor-page__side > .explorer { flex: 1; min-height: 0; overflow: auto; }

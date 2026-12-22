@@ -1,5 +1,10 @@
 /* Tabs */
 .etabs { display: flex; align-items: stretch; height: 38px; flex: none; overflow: hidden; background: var(--bg-2); border-bottom: 1px solid var(--line); }
+.etabs__files { display: flex; flex: 1; min-width: 0; overflow-x: auto; overflow-y: hidden; }
+.etabs__panels { display: flex; align-items: center; gap: 3px; flex: none; padding: 0 6px; border-left: 1px solid var(--line); }
+.etabs__panel { width: 27px; height: 27px; display: grid; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+.etabs__panel:hover { background: rgba(255,255,255,.07); color: var(--text-hi); }
+.etabs__panel.is-active { color: #b7c8ff; background: rgba(124,92,255,.14); }
 .etab { display: flex; align-items: center; border-right: 1px solid var(--line); box-shadow: inset 0 2px 0 transparent; white-space: nowrap; }
 .etab.is-active { background: var(--bg-code); box-shadow: inset 0 2px 0 var(--accent); }
 .etab__main { display: flex; align-items: center; gap: 8px; height: 100%; padding: 0 6px 0 14px; border: 0; background: transparent; color: var(--muted); font-size: 12.5px; }

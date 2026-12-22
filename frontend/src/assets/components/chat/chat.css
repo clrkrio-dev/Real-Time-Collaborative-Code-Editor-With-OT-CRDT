@@ -1,5 +1,7 @@
 .chat { display: flex; flex-direction: column; min-height: 0; background: var(--bg-2); border-left: 1px solid var(--line); }
 .chat__head { display: flex; align-items: center; justify-content: space-between; height: 48px; flex: none; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.chat__close { display: grid; width: 25px; height: 25px; flex: none; place-items: center; border: 0; border-radius: 5px; background: transparent; color: var(--muted); }
+.chat__close:hover { background: rgba(255,255,255,.07); color: #fff; }
 .chat__head strong { display: block; font-size: 13.5px; color: var(--text-hi); }
 .chat__head span { font-size: 11.5px; color: var(--muted); }
 .chat__list { flex: 1; min-height: 0; overflow: auto; padding: 12px 0; }

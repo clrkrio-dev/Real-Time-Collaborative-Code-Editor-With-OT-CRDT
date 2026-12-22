@@ -1,16 +1,26 @@
-# React + Vite
+# CollabCode development
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+## First-time setup
 
-Currently, two official plugins are available:
+Install dependencies for both services:
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```sh
+npm --prefix ../backend install
+npm install
+```
 
-## React Compiler
+## Start the application
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+From this directory, run:
 
-## Expanding the Oxlint configuration
+```sh
+npm run dev
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+This starts the frontend and API together. The frontend is served by Vite, and the API listens on port 3001.
+
+To run only the frontend, use `npm run dev:frontend`; API-backed workspace pages still require the backend.
+
+## Demo sign-in
+
+Use the **Continue as demo user** button, or sign in with `demo@collabcode.dev` and any password with at least six characters.

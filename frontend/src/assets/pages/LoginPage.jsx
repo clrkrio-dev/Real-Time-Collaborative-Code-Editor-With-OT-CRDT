@@ -17,8 +17,8 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  if (user) return <Navigate to="/app/dashboard" replace />;
-  const destination = location.state?.from ?? '/app/dashboard';
+  if (user) return <Navigate to="/app/editor" replace />;
+  const destination = location.state?.from ?? '/app/editor';
 
   async function submit(e) {
     e.preventDefault();
@@ -150,7 +150,7 @@ export default function LoginPage() {
             <label htmlFor="password">Password</label>
             <div className="login__input">
               <Icon name="lock" size={16} />
-              <input id="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="At least 8 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <input id="password" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="At least 6 characters" value={password} onChange={(e) => setPassword(e.target.value)} />
               <button type="button" className="login__eye" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow((s) => !s)}>
                 <Icon name={show ? 'eyeOff' : 'eye'} size={16} />
               </button>
@@ -166,7 +166,7 @@ export default function LoginPage() {
           <div className="login__or">or</div>
           <Button variant="ghost" size="lg" block icon="bolt" onClick={demo}>Continue as demo user</Button>
 
-          <p className="login__note">Sign-in is limited to the demo account in this build.</p>
+          <p className="login__note">Use demo@collabcode.dev with any password of at least 6 characters, or continue as demo user.</p>
         </form>
       </main>
     </div>

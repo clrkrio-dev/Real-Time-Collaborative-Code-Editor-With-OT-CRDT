@@ -2,13 +2,13 @@ import { useWorkspace } from '../../context/workspaceContext.js';
 import Icon from '../ui/Icon.jsx';
 import './sidebar.css';
 
-export default function FileExplorer({ activeId, onOpen }) {
+export default function FileExplorer({ activeId, onOpen, showHeader = true }) {
   const { workspace } = useWorkspace();
   const { fileTree, files, cursorScripts, users } = workspace;
   const projectName = workspace.projects[0]?.name || 'WORKSPACE';
   return (
     <section className="explorer" aria-label="Explorer">
-      <div className="side-head"><span>EXPLORER</span><span aria-hidden="true">···</span></div>
+      {showHeader && <div className="side-head"><span>EXPLORER</span><span aria-hidden="true">···</span></div>}
       <div className="side-section"><Icon name="chevronDown" size={12} stroke={2.4} />{projectName.toUpperCase()}</div>
       <ul className="tree">
         {fileTree.map((n) => {

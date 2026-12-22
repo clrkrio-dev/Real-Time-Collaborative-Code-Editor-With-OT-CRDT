@@ -5,7 +5,7 @@ import useChat from '../../hooks/useChat.js';
 import { useWorkspace } from '../../context/workspaceContext.js';
 import './chat.css';
 
-export default function ChatPanel() {
+export default function ChatPanel({ onClose }) {
   const { messages, send } = useChat();
   const { workspace } = useWorkspace();
   const [draft, setDraft] = useState('');
@@ -33,6 +33,9 @@ export default function ChatPanel() {
       <div className="chat__head">
         <div><strong>Team chat</strong><span>{workspace.projects[0]?.name ? `# ${workspace.projects[0].name}` : 'No active session'}</span></div>
         <span className="live-pill"><i />{onlineCount} online</span>
+        <button type="button" className="chat__close" aria-label="Close team chat panel" onClick={onClose}>
+          <Icon name="close" size={13} />
+        </button>
       </div>
 
       <div className="chat__list">

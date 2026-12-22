@@ -7,6 +7,7 @@ import CodeEditor from '../components/editor/CodeEditor.jsx';
 import BottomPanel from '../components/panel/BottomPanel.jsx';
 import ChatPanel from '../components/chat/ChatPanel.jsx';
 import Toast from '../components/ui/Toast.jsx';
+import Icon from '../components/ui/Icon.jsx';
 import { useWorkspace } from '../context/workspaceContext.js';
 import '../styles/pages.css';
 
@@ -19,6 +20,12 @@ export default function EditorPage() {
   const [versionId, setVersionId] = useState(null);
   const [caret, setCaret] = useState(null);
   const [toast, setToast] = useState('');
+  const [sidebarTab, setSidebarTab] = useState('explorer');
+  const [panels, setPanels] = useState(() => ({
+    sidebar: window.innerWidth > 820,
+    chat: window.innerWidth > 820,
+    bottom: true,
+  }));
 
   useEffect(() => {
     if (!toast) return undefined;
@@ -51,15 +58,38 @@ export default function EditorPage() {
     setVersionId(null);
   }
 
+  function togglePanel(panel) {
+    setPanels((current) => ({ ...current, [panel]: !current[panel] }));
+  }
+
   return (
-    <div className="editor-page">
-      <aside className="editor-page__side">
-        <FileExplorer activeId={active} onOpen={openFile} />
-        <VersionHistory fileId={active} versions={fileVersions} selectedId={versionId} onSelect={setVersionId} />
-      </aside>
+    <div className={`editor-page ${panels.sidebar ? 'editor-page--sidebar-open' : ''} ${panels.chat ? 'editor-page--chat-open' : ''}`}>
+      {panels.sidebar && (
+        <aside className="editor-page__side">
+          <div className="editor-page__side-tabs" role="tablist" aria-label="Sidebar views">
+            <button type="button" role="tab" aria-selected={sidebarTab === 'explorer'} onClick={() => setSidebarTab('explorer')}>Explorer</button>
+            <button type="button" role="tab" aria-selected={sidebarTab === 'history'} onClick={() => setSidebarTab('history')}>History</button>
+            <button type="button" className="editor-page__side-close" aria-label="Close Explorer panel" onClick={() => togglePanel('sidebar')}>
+              <Icon name="close" size={13} />
+            </button>
+          </div>
+          {sidebarTab === 'explorer' ? (
+            <FileExplorer activeId={active} onOpen={openFile} showHeader={false} />
+          ) : (
+            <VersionHistory fileId={active} versions={fileVersions} selectedId={versionId} onSelect={setVersionId} />
+          )}
+        </aside>
+      )}
 
       <section className="editor-page__center">
-        <EditorTabs tabs={tabs} activeId={active} onSelect={openFile} onClose={closeTab} />
+        <EditorTabs
+          tabs={tabs}
+          activeId={active}
+          onSelect={openFile}
+          onClose={closeTab}
+          panels={panels}
+          onTogglePanel={togglePanel}
+        />
         {active ? (
           <>
             <Breadcrumbs fileId={active} caret={caret} />
@@ -68,10 +98,10 @@ export default function EditorPage() {
             </CodeEditor>
           </>
         ) : <div className="editor-empty">No files are available in this workspace.</div>}
-        <BottomPanel />
+        {panels.bottom && <BottomPanel />}
       </section>
 
-      <ChatPanel />
+      {panels.chat && <ChatPanel onClose={() => togglePanel('chat')} />}
     </div>
   );
 }
