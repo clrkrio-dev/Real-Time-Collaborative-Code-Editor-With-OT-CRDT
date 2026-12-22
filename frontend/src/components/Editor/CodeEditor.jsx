@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { MonacoBinding } from 'y-monaco'
-import monaco from '../lib/monaco.js'
+import monaco from '../../utils/editorConfig.js'
 
 const options = (s) => ({
   theme: `tandem-${s.theme}`, fontSize: s.fontSize, tabSize: s.tabSize,

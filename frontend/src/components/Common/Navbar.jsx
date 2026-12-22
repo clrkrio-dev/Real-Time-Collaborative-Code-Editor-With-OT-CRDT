@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon, { Logo } from './Icon.jsx'
 
-export default function TitleBar({ menus, onSearch, layout, onToggle, onWindow }) {
+export default function Navbar({ menus, onSearch, layout, onToggle, onWindow }) {
   const [open, setOpen] = useState(null)
   return (
     <header className="titlebar" onKeyDown={(e) => e.key === 'Escape' && setOpen(null)}>

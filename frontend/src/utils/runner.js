@@ -1,4 +1,4 @@
-import monaco from './monaco.js'
+import monaco from './editorConfig.js'
 
 /** Runs JS or TS inside a throwaway Web Worker and returns the console lines. */
 export async function runCode(model) {

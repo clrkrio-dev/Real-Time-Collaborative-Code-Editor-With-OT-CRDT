@@ -1,15 +1,15 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import * as Y from 'yjs'
-import monaco, { languageOf } from './assets/lib/monaco.js'
-import { createWorkspace, snapshot } from './assets/lib/workspace.js'
-import { runCode } from './assets/lib/runner.js'
-import TitleBar from './assets/components/TitleBar.jsx'
-import ActivityBar from './assets/components/ActivityBar.jsx'
-import SideBar from './assets/components/SideBar.jsx'
-import Welcome from './assets/components/Welcome.jsx'
-import Editor, { DiffView } from './assets/components/Editor.jsx'
-import Icon, { Logo } from './assets/components/Icon.jsx'
-import { Chat, Dialog, Palette, Terminal } from './assets/components/Panels.jsx'
+import monaco, { languageOf } from './utils/editorConfig.js'
+import { createWorkspace, snapshot } from './services/collaboration.js'
+import { runCode } from './utils/runner.js'
+import Navbar from './components/Common/Navbar.jsx'
+import ActivityBar from './components/Common/ActivityBar.jsx'
+import Sidebar from './components/Common/Sidebar.jsx'
+import Welcome from './pages/Welcome.jsx'
+import Editor, { DiffView } from './components/Editor/CodeEditor.jsx'
+import Icon, { Logo } from './components/Common/Icon.jsx'
+import { Chat, Dialog, Palette, Terminal } from './components/Common/Panels.jsx'
 
 const ws = createWorkspace()
 const WELCOME = 'Welcome'
@@ -167,10 +167,10 @@ export default function App() {
       <style>{cursorCss}</style>
       <input ref={fileInput} type="file" multiple hidden onChange={importFiles} />
       <input ref={folderInput} type="file" webkitdirectory="" hidden onChange={importFiles} />
-      <TitleBar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} />
+      <Navbar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} />
       <div className="body">
         <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} />
-        {layout.sidebar && <SideBar view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} settings={settings} actions={actions} />}
+        {layout.sidebar && <Sidebar view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} settings={settings} actions={actions} />}
         <main>
           <div className="tabs">
             {tabs.map((t) => (

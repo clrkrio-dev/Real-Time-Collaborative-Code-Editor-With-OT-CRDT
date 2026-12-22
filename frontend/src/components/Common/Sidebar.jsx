@@ -75,7 +75,7 @@ function Settings({ settings, set }) {
 
 const TITLES = { files: 'Explorer', search: 'Search', branch: 'Source control', run: 'Run', people: 'Collaborators', gear: 'Settings' }
 
-export default function SideBar({ view, ...p }) {
+export default function Sidebar({ view, ...p }) {
   return (
     <aside className="sidebar">
       <h2>{TITLES[view]}</h2>

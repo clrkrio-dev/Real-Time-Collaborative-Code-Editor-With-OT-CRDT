@@ -1,4 +1,4 @@
-import Icon, { Logo } from './Icon.jsx'
+import Icon, { Logo } from '../components/Common/Icon.jsx'
 
 export default function Welcome({ names, actions }) {
   const start = [
