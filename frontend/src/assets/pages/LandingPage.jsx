@@ -1,176 +1,183 @@
 import { useNavigate } from 'react-router-dom'
+import '@fortawesome/fontawesome-free/css/all.min.css'
+import '../styles/landing.css'
 
 const FEATURES = [
   {
-    title: 'Real-time editing',
-    description: 'See changes as your teammates work, with live cursors and instant updates.',
-    icon: '</>',
+    title: 'Edit together, live',
+    description: 'See teammates’ changes and cursors as they happen, without refreshing or losing your flow.',
+    icon: 'fa-code',
     color: 'blue',
   },
   {
-    title: 'OT / CRDT sync',
-    description: 'Merge concurrent edits without conflicts using modern CRDT technology.',
-    icon: '⚡',
-    color: 'purple',
+    title: 'Stay in sync',
+    description: 'Conflict-free OT and CRDT collaboration keeps every copy of your code up to date.',
+    icon: 'fa-bolt',
+    color: 'violet',
   },
   {
-    title: 'Team collaboration',
-    description: 'Work together in a shared workspace with chat and presence indicators.',
-    icon: '👥',
-    color: 'emerald',
+    title: 'Built for your team',
+    description: 'Share a workspace, see who’s online, and talk through the tricky parts together.',
+    icon: 'fa-users',
+    color: 'green',
   },
   {
-    title: 'Version history',
-    description: 'Review, compare and restore any previous version of your code.',
-    icon: '🕒',
-    color: 'amber',
+    title: 'Every change, remembered',
+    description: 'Explore version history and restore an earlier version whenever you need it.',
+    icon: 'fa-clock-rotate-left',
+    color: 'orange',
   },
+]
+
+const STEPS = [
+  { number: '01', title: 'Create a workspace', description: 'Start a shared space for your project and invite your teammates.' },
+  { number: '02', title: 'Write code together', description: 'Edit side by side with live cursors and changes in sync.' },
+  { number: '03', title: 'Keep building', description: 'Review your history, share ideas, and ship something great.' },
 ]
 
 export default function LandingPage() {
   const navigate = useNavigate()
 
   return (
-    <div className="app-container">
-      <header className="navbar">
-        <a href="#home" className="logo">
-          <span className="logo-icon">&lt;/&gt;</span> CollabCode
+    <div className="landing-page" id="home">
+      <header className="landing-nav">
+        <a href="#home" className="landing-brand" aria-label="CollabCode home">
+          <span className="landing-brand__icon"><i className="fa-solid fa-code" aria-hidden="true" /></span>
+          <span>Collab<span>Code</span></span>
         </a>
-        <nav className="nav-links" aria-label="Main navigation">
-          <a href="#features" className="nav-link">Features</a>
-          <a href="#how-it-works" className="nav-link">How It Works</a>
+
+        <nav className="landing-nav__links" aria-label="Main navigation">
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How it works</a>
         </nav>
-        <div className="nav-actions">
-          <button type="button" className="btn-login" onClick={() => navigate('/login')}>Log In</button>
-          <button type="button" className="btn-primary" onClick={() => navigate('/login')}>Get Started →</button>
+
+        <div className="landing-nav__actions">
+          <button type="button" className="landing-button landing-button--text" onClick={() => navigate('/login')}>Sign in</button>
+          <button type="button" className="landing-button landing-button--small" onClick={() => navigate('/login')}>
+            Get started <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+          </button>
         </div>
       </header>
 
-      <main className="hero-section" id="home">
-        <div className="hero-content">
-          <div className="badge"><span className="badge-dot" />Real-time collaboration</div>
-          <h1 className="hero-title">
-            <span>Code together.</span>
-            <span className="highlight">Build without</span>
-            <span className="highlight">boundaries.</span>
-          </h1>
-          <p className="hero-subtitle">
-            A collaborative code workspace built for seamless editing and conflict-free synchronization.
-          </p>
-          <div className="hero-buttons">
-            <button type="button" className="btn-primary btn-pill btn-glow" onClick={() => navigate('/login')}>
-              Start coding for free →
+      <main>
+        <section className="landing-hero">
+          <div className="landing-hero__copy">
+            <h1>CollabCode</h1>
+            <p className="landing-hero__description">
+              Code together in <strong>real time</strong>. Share a workspace, see every change, and let <strong>conflict-free sync</strong> keep your team moving.
+            </p>
+            <div className="landing-hero__actions">
+              <button type="button" className="landing-button landing-button--primary" onClick={() => navigate('/login')}>
+                Start coding for free <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+              </button>
+              <a className="landing-button landing-button--outline" href="#features">
+                <i className="fa-regular fa-circle-play" aria-hidden="true" /> See how it works
+              </a>
+            </div>
+          </div>
+
+          <div className="landing-preview" aria-label="Preview of the CollabCode editor">
+            <div className="landing-preview__titlebar">
+              <div className="landing-preview__window-dots" aria-hidden="true"><i /><i /><i /></div>
+              <span className="landing-preview__workspace"><i className="fa-solid fa-code" aria-hidden="true" /> collabcode <i className="fa-solid fa-chevron-down" aria-hidden="true" /></span>
+              <div className="landing-preview__presence">
+                <span className="landing-avatar landing-avatar--blue">J</span>
+                <span className="landing-avatar landing-avatar--purple">A</span>
+                <span className="landing-preview__online"><i /> 2 online</span>
+              </div>
+            </div>
+            <div className="landing-preview__tabs">
+              <span className="landing-preview__tab landing-preview__tab--active"><i className="fa-brands fa-react" aria-hidden="true" /> App.jsx <b /></span>
+              <span className="landing-preview__tab"><i className="fa-brands fa-js" aria-hidden="true" /> utils.js</span>
+              <span className="landing-preview__tab"><i className="fa-brands fa-css3-alt" aria-hidden="true" /> styles.css</span>
+              <span className="landing-preview__tab-action"><i className="fa-solid fa-plus" aria-hidden="true" /></span>
+            </div>
+            <div className="landing-preview__content">
+              <aside className="landing-preview__activity" aria-hidden="true">
+                <i className="fa-regular fa-copy is-active" />
+                <i className="fa-solid fa-magnifying-glass" />
+                <i className="fa-solid fa-code-branch" />
+                <i className="fa-regular fa-clock" />
+                <i className="fa-solid fa-gear landing-preview__activity-bottom" />
+              </aside>
+              <div className="landing-preview__files">
+                <div className="landing-preview__files-title">EXPLORER <i className="fa-solid fa-ellipsis" /></div>
+                <div className="landing-preview__folder"><i className="fa-solid fa-chevron-down" /> COLLABCODE</div>
+                <div className="landing-preview__file is-selected"><i className="fa-brands fa-react" /> App.jsx</div>
+                <div className="landing-preview__file"><i className="fa-brands fa-js" /> utils.js</div>
+                <div className="landing-preview__file"><i className="fa-brands fa-css3-alt" /> styles.css</div>
+                <div className="landing-preview__file"><i className="fa-solid fa-file-lines" /> README.md</div>
+                <div className="landing-preview__team">
+                  <span className="landing-preview__team-label">WORKING TOGETHER</span>
+                  <div><span className="landing-avatar landing-avatar--blue">J</span><span>Jordan</span><i>Editing App.jsx</i></div>
+                  <div><span className="landing-avatar landing-avatar--purple">A</span><span>Alex</span><i>Online</i></div>
+                </div>
+              </div>
+              <div className="landing-preview__editor">
+                <div className="landing-code-line"><span className="landing-line-number">1</span><span><b>import</b> &#123; useState &#125; <b>from</b> <em>'react'</em>;</span></div>
+                <div className="landing-code-line"><span className="landing-line-number">2</span></div>
+                <div className="landing-code-line"><span className="landing-line-number">3</span><span><b>export default function</b> <strong>Workspace</strong>() &#123;</span></div>
+                <div className="landing-code-line landing-code-line--active"><span className="landing-line-number">4</span><span className="landing-indent" /><b>const</b> [users, setUsers] = <strong>useState</strong>([]);<span className="landing-cursor"><i />Jordan</span></div>
+                <div className="landing-code-line"><span className="landing-line-number">5</span><span className="landing-indent" /><b>const</b> [project, setProject] = <strong>useState</strong>(<em>'collabcode'</em>);</div>
+                <div className="landing-code-line"><span className="landing-line-number">6</span></div>
+                <div className="landing-code-line"><span className="landing-line-number">7</span><span className="landing-indent" /><b>return</b> (</div>
+                <div className="landing-code-line landing-code-line--peer"><span className="landing-line-number">8</span><span className="landing-indent landing-indent--double" />&lt;<strong>Editor</strong> users=&#123;users&#125; /&gt;<span className="landing-cursor landing-cursor--peer"><i />Alex</span></div>
+                <div className="landing-code-line"><span className="landing-line-number">9</span><span className="landing-indent" />);</div>
+                <div className="landing-code-line"><span className="landing-line-number">10</span>&#125;</div>
+                <div className="landing-editor-status"><span><i className="fa-solid fa-code-branch" /> main</span><span><i className="fa-solid fa-arrows-rotate" /> Synced</span><span>JavaScript JSX</span></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="landing-features" id="features">
+          <div className="landing-section-heading">
+            <span className="landing-section-kicker">MADE FOR THE WAY TEAMS CODE</span>
+            <h2>Everything in sync.<br /><span>Nothing in your way.</span></h2>
+            <p>All the tools your team needs to turn good ideas into great code, together.</p>
+          </div>
+          <div className="landing-feature-grid">
+            {FEATURES.map((feature) => (
+              <article className="landing-feature" key={feature.title}>
+                <div className={`landing-feature__icon landing-feature__icon--${feature.color}`}>
+                  <i className={`fa-solid ${feature.icon}`} aria-hidden="true" />
+                </div>
+                <h3>{feature.title}</h3>
+                <p>{feature.description}</p>
+                <i className="fa-solid fa-arrow-up-right-from-square landing-feature__arrow" aria-hidden="true" />
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="landing-steps" id="how-it-works">
+          <div className="landing-steps__intro">
+            <span className="landing-section-kicker">LESS SETUP. MORE SHIPPING.</span>
+            <h2>Good things happen<br />when we <span>build together.</span></h2>
+            <p>Get your team into a shared workspace and start creating, without the setup getting in your way.</p>
+            <button type="button" className="landing-button landing-button--primary" onClick={() => navigate('/login')}>
+              Open your workspace <i className="fa-solid fa-arrow-right" aria-hidden="true" />
             </button>
-            <a className="btn-secondary" href="#features">Explore features</a>
           </div>
-        </div>
-
-        <div className="landing-visual" aria-hidden="true">
-          <div className="landing-visual__top">
-            <div className="landing-visual__dots">
-              <span /><span /><span />
-            </div>
-            <div className="landing-visual__tabs">
-              <span className="is-active">App.jsx</span>
-              <span>utils.ts</span>
-              <span>styles.css</span>
-            </div>
-            <div className="landing-visual__status">
-              <i className="live-dot" />
-              <span>2 online</span>
-            </div>
+          <div className="landing-steps__list">
+            {STEPS.map((step) => (
+              <article className="landing-step" key={step.number}>
+                <span>{step.number}</span>
+                <div><h3>{step.title}</h3><p>{step.description}</p></div>
+                <i className="fa-solid fa-arrow-right" aria-hidden="true" />
+              </article>
+            ))}
           </div>
-
-          <div className="landing-visual__body">
-            <div className="landing-visual__sidebar">
-              <i className="is-active" />
-              <i />
-              <i />
-              <i />
-            </div>
-
-            <div className="landing-visual__code">
-              <div className="code-line">
-                <span className="ln">1</span>
-                <span className="tok--keyword">import</span>{' '}
-                <span className="tok--ident">&#123; useState &#125;</span>{' '}
-                <span className="tok--keyword">from</span>{' '}
-                <span className="tok--string">'react'</span>;
-              </div>
-              <div className="code-line"><span className="ln">2</span></div>
-              <div className="code-line">
-                <span className="ln">3</span>
-                <span className="tok--keyword">export</span>{' '}
-                <span className="tok--keyword">default</span>{' '}
-                <span className="tok--keyword">function</span>{' '}
-                <span className="tok--fn">App</span>() &#123;
-              </div>
-              <div className="code-line">
-                <span className="ln">4</span>
-                <span className="indent" />
-                <span className="tok--keyword">const</span> [users, setUsers] = <span className="tok--fn">useState</span>([]);
-                <span className="cursor cursor--you" />
-              </div>
-              <div className="code-line">
-                <span className="ln">5</span>
-                <span className="indent" />
-                <span className="tok--keyword">const</span> [active, setActive] = <span className="tok--fn">useState</span>(null);
-              </div>
-              <div className="code-line"><span className="ln">6</span></div>
-              <div className="code-line">
-                <span className="ln">7</span>
-                <span className="indent" />
-                <span className="tok--keyword">return</span> (
-              </div>
-              <div className="code-line">
-                <span className="ln">8</span>
-                <span className="indent-2" />
-                &lt;<span className="tok--type">Workspace</span> users=&#123;users&#125; /&gt;
-                <span className="cursor cursor--alex" />
-              </div>
-              <div className="code-line">
-                <span className="ln">9</span>
-                <span className="indent" />
-                );
-              </div>
-              <div className="code-line">
-                <span className="ln">10</span>
-                &#125;
-              </div>
-            </div>
-          </div>
-        </div>
+        </section>
       </main>
 
-      <section className="features-section" id="features">
-  <div className="section-header">
-    <h2 className="section-title">Everything you need to code together</h2>
-    <p className="section-subtitle">
-      Collaborate, communicate, and build faster with powerful features.
-    </p>
-  </div>
-
-  <div className="features-grid">
-    {FEATURES.map((feature, index) => (
-      <article
-        className="feature-card"
-        key={feature.title}
-        style={{ animationDelay: `${index * 80}ms` }}
-      >
-        <div className={`feature-icon-wrapper icon-${feature.color}`} aria-hidden="true">
-          {feature.icon}
-        </div>
-        <h3>{feature.title}</h3>
-        <p>{feature.description}</p>
-      </article>
-    ))}
-  </div>
-</section>
-
-      <footer className="footer" id="how-it-works">
-        <div className="footer-logo"><span className="logo-icon">&lt;/&gt;</span> CollabCode</div>
-        <span>Code together. Build better.</span>
-        <button type="button" className="footer-link" onClick={() => navigate('/login')}>Open workspace</button>
+      <footer className="landing-footer">
+        <a href="#home" className="landing-brand">
+          <span className="landing-brand__icon"><i className="fa-solid fa-code" aria-hidden="true" /></span>
+          <span>Collab<span>Code</span></span>
+        </a>
+        <p>Built for better collaboration.</p>
+        <a href="#home" className="landing-footer__top">Back to top <i className="fa-solid fa-arrow-up" aria-hidden="true" /></a>
       </footer>
     </div>
   )
