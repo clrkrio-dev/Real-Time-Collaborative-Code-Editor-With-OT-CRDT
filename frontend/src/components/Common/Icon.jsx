@@ -16,6 +16,7 @@ const PATHS = {
   file: 'M6 3h8l4 4v14H6zM14 3v4h4',
   folder: 'M3 6h6l2 3h10v11H3z',
   plus: 'M12 5v14M5 12h14',
+  logout: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
 }
 
 export default function Icon({ name, size = 18 }) {

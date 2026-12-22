@@ -7,6 +7,9 @@ import Navbar from './components/Common/Navbar.jsx'
 import ActivityBar from './components/Common/ActivityBar.jsx'
 import Sidebar from './components/Common/Sidebar.jsx'
 import Welcome from './pages/Welcome.jsx'
+import Home from './pages/Home.jsx'
+import Login from './pages/Login.jsx'
+import Logout from './pages/Logout.jsx'
 import Editor, { DiffView } from './components/Editor/CodeEditor.jsx'
 import Icon, { Logo } from './components/Common/Icon.jsx'
 import { Chat, Dialog, Palette, Terminal } from './components/Common/Panels.jsx'
@@ -21,6 +24,12 @@ const modelFor = (name) => {
 
 export default function App() {
   const [, refresh] = useReducer((n) => n + 1, 0)
+  const [landingView, setLandingView] = useState(() => {
+    if (window.location.pathname === '/login') return 'login'
+    if (window.location.pathname === '/logout') return 'logout'
+    if (window.location.pathname === '/editor') return 'editor'
+    return 'home'
+  })
   const [tabs, setTabs] = useState([WELCOME])
   const [active, setActive] = useState(WELCOME)
   const [view, setView] = useState('files')
@@ -124,6 +133,23 @@ export default function App() {
   }
   const act = (id) => () => { editor.current?.focus(); editor.current?.trigger('menu', id, null) }
 
+  const navigate = (view) => {
+    const path = view === 'home' ? '/' : `/${view}`
+    window.history.pushState({}, '', path)
+    setLandingView(view)
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (window.location.pathname === '/login') setLandingView('login')
+      else if (window.location.pathname === '/logout') setLandingView('logout')
+      else if (window.location.pathname === '/editor') setLandingView('editor')
+      else setLandingView('home')
+    }
+    window.addEventListener('popstate', onPopState)
+    return () => window.removeEventListener('popstate', onPopState)
+  }, [])
+
   const actions = {
     newFile, open, remove, run: () => run(), commit, restore, set, invite,
     openFile: () => fileInput.current.click(), openFolder: () => folderInput.current.click(),
@@ -148,6 +174,18 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [])
 
+  if (landingView === 'home') {
+    return <Home onLogin={() => navigate('login')} onStart={() => navigate('login')} />
+  }
+
+  if (landingView === 'login') {
+    return <Login onBack={() => navigate('home')} onEnter={() => navigate('editor')} />
+  }
+
+  if (landingView === 'logout') {
+    return <Logout onLogin={() => navigate('login')} onHome={() => navigate('home')} />
+  }
+
   if (windowState !== 'open') {
     return <div className="reopen"><button className="primary" onClick={() => setWindowState('open')}><Logo /> {windowState === 'closed' ? 'Reopen Tandem' : 'Restore Tandem'}</button></div>
   }
@@ -167,7 +205,7 @@ export default function App() {
       <style>{cursorCss}</style>
       <input ref={fileInput} type="file" multiple hidden onChange={importFiles} />
       <input ref={folderInput} type="file" webkitdirectory="" hidden onChange={importFiles} />
-      <Navbar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} />
+      <Navbar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} onLogout={() => navigate('logout')} />
       <div className="body">
         <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} />
         {layout.sidebar && <Sidebar view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} settings={settings} actions={actions} />}

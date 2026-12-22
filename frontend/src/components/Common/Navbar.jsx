@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Icon, { Logo } from './Icon.jsx'
 
-export default function Navbar({ menus, onSearch, layout, onToggle, onWindow }) {
+export default function Navbar({ menus, onSearch, layout, onToggle, onWindow, onLogout }) {
   const [open, setOpen] = useState(null)
   return (
     <header className="titlebar" onKeyDown={(e) => e.key === 'Escape' && setOpen(null)}>
@@ -23,6 +23,9 @@ export default function Navbar({ menus, onSearch, layout, onToggle, onWindow }) 
       {open && <div className="scrim" onClick={() => setOpen(null)} />}
       <button className="command" onClick={onSearch}><Icon name="search" size={14} /> Search files and commands</button>
       <div className="window-tools">
+        <button className="logout-button" onClick={onLogout} title="Log out" aria-label="Log out">
+          <Icon name="logout" size={16} />
+        </button>
         {[['left', 'sidebar', 'Toggle side bar'], ['bottom', 'panel', 'Toggle panel'], ['right', 'chat', 'Toggle chat']].map(([icon, key, label]) => (
           <button key={key} aria-label={label} title={label} aria-pressed={layout[key]} onClick={() => onToggle(key)}><Icon name={icon} size={16} /></button>
         ))}
