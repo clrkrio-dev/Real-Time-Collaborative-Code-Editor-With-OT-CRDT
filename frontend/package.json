@@ -13,9 +13,14 @@
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.7.2",
     "@supabase/supabase-js": "^2.121.0",
+    "monaco-editor": "^0.50.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.8"
+    "react-router-dom": "^7.18.8",
+    "y-monaco": "^0.1.6",
+    "y-protocols": "^1.0.7",
+    "y-websocket": "^3.1.0",
+    "yjs": "^13.6.33"
   },
   "devDependencies": {
     "@types/react": "^19.3.3",

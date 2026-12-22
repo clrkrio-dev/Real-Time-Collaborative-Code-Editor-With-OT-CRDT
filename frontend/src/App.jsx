@@ -1,3 +1,219 @@
+import { useEffect, useReducer, useRef, useState } from 'react'
+import * as Y from 'yjs'
+import monaco, { languageOf } from './assets/lib/monaco.js'
+import { createWorkspace, snapshot } from './assets/lib/workspace.js'
+import { runCode } from './assets/lib/runner.js'
+import TitleBar from './assets/components/TitleBar.jsx'
+import ActivityBar from './assets/components/ActivityBar.jsx'
+import SideBar from './assets/components/SideBar.jsx'
+import Welcome from './assets/components/Welcome.jsx'
+import Editor, { DiffView } from './assets/components/Editor.jsx'
+import Icon, { Logo } from './assets/components/Icon.jsx'
+import { Chat, Dialog, Palette, Terminal } from './assets/components/Panels.jsx'
+
+const ws = createWorkspace()
+const WELCOME = 'Welcome'
+const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const modelFor = (name) => {
+  const uri = monaco.Uri.parse(`file:///${encodeURIComponent(name)}`)
+  return monaco.editor.getModel(uri) || monaco.editor.createModel(ws.files.get(name).toString(), languageOf(name), uri)
+}
 
 export default function App() {
+  const [, refresh] = useReducer((n) => n + 1, 0)
+  const [tabs, setTabs] = useState([WELCOME])
+  const [active, setActive] = useState(WELCOME)
+  const [view, setView] = useState('files')
+  const [layout, setLayout] = useState({ sidebar: true, panel: false, chat: false, split: false })
+  const [settings, setSettings] = useState({ theme: 'dark', fontSize: 14, tabSize: 2, minimap: true, wordWrap: false })
+  const [terminal, setTerminal] = useState(['Tandem terminal. Type "help" for commands.'])
+  const [cursor, setCursor] = useState({ lineNumber: 1, column: 1 })
+  const [palette, setPalette] = useState(false)
+  const [dialog, setDialog] = useState(null)
+  const [diff, setDiff] = useState(null)
+  const [windowState, setWindowState] = useState('open')
+  const editor = useRef(null)
+  const pendingLine = useRef(null)
+  const fileInput = useRef(null)
+  const folderInput = useRef(null)
+
+  // re-render whenever anyone changes the shared document or their presence
+  useEffect(() => {
+    ws.doc.on('update', refresh)
+    ws.awareness.on('change', refresh)
+    refresh()
+    return () => { ws.doc.off('update', refresh); ws.awareness.off('change', refresh) }
+  }, [])
+
+  const names = [...ws.files.keys()].sort()
+  const contents = snapshot(ws.files)
+  const file = ws.files.has(active) ? active : null
+  const changed = names.filter((n) => contents[n] !== ws.base.get(n))
+  const me = ws.me
+  const peers = [...ws.awareness.getStates()].filter(([, s]) => s.user).map(([id, s]) => ({ id, ...s.user, file: s.file, me: id === ws.doc.clientID }))
+  const problems = file ? monaco.editor.getModelMarkers({ resource: modelFor(file).uri }).filter((m) => m.severity === monaco.MarkerSeverity.Error).length : 0
+
+  useEffect(() => { ws.awareness.setLocalStateField('file', file) }, [file])
+  useEffect(() => { const sub = monaco.editor.onDidChangeMarkers(refresh); return () => sub.dispose() }, [])
+  useEffect(() => { document.documentElement.dataset.theme = settings.theme; monaco.editor.setTheme(`tandem-${settings.theme}`) }, [settings.theme])
+
+  const open = (name, line) => {
+    setTabs((t) => (t.includes(name) ? t : [...t, name]))
+    setActive(name); setDiff(null); pendingLine.current = line ?? null
+    if (line && name === active) goTo(line)
+  }
+  const goTo = (line) => { editor.current?.setPosition({ lineNumber: line, column: 1 }); editor.current?.revealLineInCenter(line); editor.current?.focus() }
+  const onReady = (ed) => { editor.current = ed; if (pendingLine.current) { goTo(pendingLine.current); pendingLine.current = null } }
+  const close = (name) => {
+    const rest = tabs.filter((t) => t !== name)
+    setTabs(rest)
+    if (active === name) setActive(rest.at(-1) ?? null)
+  }
+  const toggle = (key) => setLayout((l) => ({ ...l, [key]: !l[key] }))
+  const show = (id) => { setView(id); setLayout((l) => ({ ...l, sidebar: true })) }
+  const set = (key, value) => setSettings((s) => ({ ...s, [key]: value }))
+  const print = (...lines) => setTerminal((t) => [...t, ...lines].slice(-300))
+
+  const write = (name, text) => {
+    const existing = ws.files.get(name)
+    if (!existing) return ws.files.set(name, new Y.Text(text))
+    ws.doc.transact(() => { existing.delete(0, existing.length); existing.insert(0, text) })
+  }
+  const newFile = () => setDialog({ title: 'New file name', input: true, value: 'untitled.js', onOk: (name) => { if (!name) return; if (!ws.files.has(name)) write(name, ''); open(name) } })
+  const remove = (name) => setDialog({ title: `Delete ${name}?`, text: 'This removes it for everyone in the session.', onOk: () => { close(name); ws.files.delete(name); monaco.editor.getModels().find((m) => m.uri.path === `/${name}`)?.dispose() } })
+  const importFiles = async (event) => {
+    const picked = [...event.target.files].filter((f) => f.size < 200_000).slice(0, 40)
+    event.target.value = ''
+    for (const f of picked) write(f.name, (await f.text()).replace(/\r\n/g, '\n'))
+    if (picked[0]) open(picked[0].name)
+  }
+  const download = () => {
+    if (!file) return
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(new Blob([contents[file]])); a.download = file; a.click()
+    URL.revokeObjectURL(a.href)
+  }
+  const run = async (name = file) => {
+    setLayout((l) => ({ ...l, panel: true }))
+    if (!name || !ws.files.has(name)) return print('Open a .js or .ts file first.')
+    print(`$ run ${name}`)
+    print(...(await runCode(modelFor(name))))
+  }
+  const command = (input) => {
+    const [cmd, arg] = input.trim().split(/\s+/)
+    if (!cmd) return
+    if (cmd === 'clear') return setTerminal([])
+    if (cmd === 'run') return run(arg || file)
+    print(`$ ${input}`)
+    if (cmd === 'help') print('ls, cat <file>, run [file], open <file>, clear')
+    else if (cmd === 'ls') print(names.join('   '))
+    else if ((cmd === 'cat' || cmd === 'open') && ws.files.has(arg)) cmd === 'cat' ? print(...contents[arg].split('\n')) : open(arg)
+    else print(`Unknown command or file: ${input}`)
+  }
+
+  const commit = (message) => ws.doc.transact(() => {
+    ws.commits.push([{ id: crypto.randomUUID?.() ?? String(Date.now()), message, who: me.name, time: now(), files: snapshot(ws.files) }])
+    Object.entries(snapshot(ws.files)).forEach(([n, t]) => ws.base.set(n, t))
+  })
+  const restore = (c) => setDialog({ title: `Restore "${c.message}"?`, text: 'File contents go back to this version for everyone.', onOk: () => ws.doc.transact(() => Object.entries(c.files).forEach(([n, t]) => write(n, t))) })
+
+  const invite = () => { if (!window.open(location.href, '_blank')) setDialog({ title: 'Invite', text: 'Copy this page address into a second tab of the same browser.', onOk: () => {} }) }
+  const onWindow = (kind) => {
+    if (kind === 'max') return document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => {})
+    setWindowState(kind === 'min' ? 'minimized' : 'closed')
+  }
+  const act = (id) => () => { editor.current?.focus(); editor.current?.trigger('menu', id, null) }
+
+  const actions = {
+    newFile, open, remove, run: () => run(), commit, restore, set, invite,
+    openFile: () => fileInput.current.click(), openFolder: () => folderInput.current.click(),
+    palette: () => setPalette(true), diff: (name) => setDiff(name),
+  }
+  const menus = {
+    File: [['New file', newFile], ['Open file', actions.openFile], ['Open folder', actions.openFolder], ['Download file', download], ['Close tab', () => active && close(active)]],
+    Edit: [['Undo', act('undo'), 'Ctrl+Z'], ['Redo', act('redo'), 'Ctrl+Y'], ['Find', act('actions.find'), 'Ctrl+F'], ['Replace', act('editor.action.startFindReplaceAction'), 'Ctrl+H'], ['Format document', act('editor.action.formatDocument')]],
+    Selection: [['Select all', () => { editor.current?.focus(); editor.current?.setSelection(editor.current.getModel().getFullModelRange()) }], ['Copy line down', act('editor.action.copyLinesDownAction')], ['Toggle comment', act('editor.action.commentLine'), 'Ctrl+/']],
+    View: [['Command palette', actions.palette, 'F2'], ['Toggle side bar', () => toggle('sidebar')], ['Toggle panel', () => toggle('panel')], ['Toggle chat', () => toggle('chat')], ['Split editor', () => toggle('split')], ['Light or dark theme', () => set('theme', settings.theme === 'dark' ? 'light' : 'dark')]],
+    Go: [['Go to file', actions.palette], ['Go to line', act('editor.action.gotoLine'), 'Ctrl+G'], ['Welcome page', () => open(WELCOME)]],
+    Run: [['Run file', () => run(), 'Ctrl+Enter']],
+    Terminal: [['Open terminal', () => setLayout((l) => ({ ...l, panel: true }))], ['Clear terminal', () => setTerminal([])]],
+    Help: [['About Tandem', () => setDialog({ title: 'Tandem', text: 'A collaborative editor built with React, Monaco and Yjs.', onOk: () => {} })]],
+  }
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.key === 'F2' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); setPalette(true) }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [])
+
+  if (windowState !== 'open') {
+    return <div className="reopen"><button className="primary" onClick={() => setWindowState('open')}><Logo /> {windowState === 'closed' ? 'Reopen Tandem' : 'Restore Tandem'}</button></div>
+  }
+
+  const commands = [
+    ...names.map((n) => [`Open ${n}`, () => open(n)]),
+    ...Object.entries(menus).flatMap(([menu, items]) => items.filter(([n]) => n !== 'Command palette' && n !== 'Go to file').map(([n, fn]) => [`${menu}: ${n}`, fn])),
+  ]
+  // colour and name tag for every remote cursor
+  const cursorCss = peers.filter((p) => !p.me && /^#[0-9a-f]{6}$/i.test(p.color)).map((p) => {
+    const label = String(p.name).replace(/[^\w ]/g, '')
+    return `.yRemoteSelection-${p.id}{background:${p.color}44}.yRemoteSelectionHead-${p.id}{border-left:2px solid ${p.color}}.yRemoteSelectionHead-${p.id}::after{content:"${label}";background:${p.color}}`
+  }).join('')
+
+  return (
+    <div className="app">
+      <style>{cursorCss}</style>
+      <input ref={fileInput} type="file" multiple hidden onChange={importFiles} />
+      <input ref={folderInput} type="file" webkitdirectory="" hidden onChange={importFiles} />
+      <TitleBar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} />
+      <div className="body">
+        <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} />
+        {layout.sidebar && <SideBar view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} settings={settings} actions={actions} />}
+        <main>
+          <div className="tabs">
+            {tabs.map((t) => (
+              <div key={t} className={`tab ${t === active ? 'on' : ''}`}>
+                <button onClick={() => open(t)}>{t === WELCOME ? <Logo size={14} /> : <Icon name="file" size={14} />} {t}{changed.includes(t) && ' •'}</button>
+                <button aria-label={`Close ${t}`} onClick={() => close(t)}><Icon name="close" size={12} /></button>
+              </div>
+            ))}
+            <span className="grow" />
+            {file && <button aria-label="Run file" title="Run file" onClick={() => run()}><Icon name="run" size={15} /></button>}
+            {file && <button aria-label="Split editor" title="Split editor" aria-pressed={layout.split} onClick={() => toggle('split')}><Icon name="split" size={15} /></button>}
+          </div>
+          <div className="editors">
+            {diff && ws.files.has(diff) ? (
+              <div className="diff">
+                <p>{diff}: last commit and current <button onClick={() => setDiff(null)}>Close diff</button></p>
+                <DiffView original={ws.base.get(diff) ?? ''} modified={contents[diff]} settings={settings} />
+              </div>
+            ) : file ? (
+              <>
+                <Editor key="main" model={modelFor(file)} ytext={ws.files.get(file)} awareness={ws.awareness} settings={settings} onReady={onReady} onCursor={setCursor} onRun={() => run(file)} />
+                {layout.split && <Editor key="split" model={modelFor(file)} settings={settings} onRun={() => run(file)} />}
+              </>
+            ) : active === WELCOME ? (
+              <Welcome names={names} actions={actions} />
+            ) : (
+              <div className="empty"><Logo size={64} /><p>Press F2 for commands</p></div>
+            )}
+          </div>
+          {layout.panel && <Terminal lines={terminal} onCommand={command} onClose={() => toggle('panel')} />}
+        </main>
+        {layout.chat && <Chat messages={ws.chat.toArray()} onSend={(text) => ws.chat.push([{ who: me.name, color: me.color, time: now(), text }])} onClose={() => toggle('chat')} />}
+      </div>
+      <footer className="status">
+        <button onClick={() => show('branch')}><Icon name="branch" size={13} /> main{changed.length > 0 && '*'}</button>
+        <button onClick={() => toggle('panel')}>{problems} error(s)</button>
+        <button onClick={() => show('people')}>{peers.length} online</button>
+        <span className="grow" />
+        {file && <><button onClick={act('editor.action.gotoLine')}>Ln {cursor.lineNumber}, Col {cursor.column}</button><button onClick={() => show('gear')}>Spaces: {settings.tabSize}</button><span>{languageOf(file)}</span></>}
+        <button onClick={() => toggle('chat')}><Icon name="chat" size={13} /> Chat</button>
+      </footer>
+      {palette && <Palette commands={commands} onClose={() => setPalette(false)} />}
+      {dialog && <Dialog dialog={dialog} onClose={() => setDialog(null)} />}
+    </div>
+  )
 }
