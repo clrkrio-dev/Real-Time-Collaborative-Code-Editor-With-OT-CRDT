@@ -181,6 +181,57 @@ kbd {
   display: flex;
   min-height: 0;
 }
+.resize-handle {
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  touch-action: none;
+  background: transparent;
+  outline: none;
+}
+.resize-handle::after {
+  content: "";
+  position: absolute;
+  background: transparent;
+  transition: background-color .12s ease;
+}
+.resize-vertical {
+  width: 6px;
+  cursor: col-resize;
+}
+.resize-vertical::after {
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 1px;
+}
+.resize-horizontal {
+  height: 6px;
+  cursor: row-resize;
+}
+.resize-horizontal::after {
+  left: 0;
+  right: 0;
+  top: 2px;
+  height: 1px;
+}
+.resize-handle:hover::after,
+.resize-handle:focus-visible::after,
+.resize-handle:active::after {
+  background: var(--accent);
+}
+.resize-vertical:hover::after,
+.resize-vertical:focus-visible::after,
+.resize-vertical:active::after {
+  left: 1px;
+  width: 3px;
+}
+.resize-horizontal:hover::after,
+.resize-horizontal:focus-visible::after,
+.resize-horizontal:active::after {
+  top: 1px;
+  height: 3px;
+}
 .activity {
   width: 50px;
   display: flex;
@@ -215,6 +266,9 @@ kbd {
 }
 .sidebar {
   width: 250px;
+  min-width: 180px;
+  max-width: 480px;
+  flex: 0 0 auto;
   overflow: auto;
   padding: 0 8px 12px;
   display: flex;
@@ -347,6 +401,16 @@ main {
   flex: 1;
   min-height: 0;
   display: flex;
+}
+.split-pane {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-grow: 0;
+  flex-shrink: 1;
+}
+.split-pane-secondary {
+  flex: 1 1 0;
 }
 .monaco-host {
   flex: 1;
@@ -515,6 +579,9 @@ main {
 
 .chat {
   width: 270px;
+  min-width: 200px;
+  max-width: 500px;
+  flex: 0 0 auto;
   display: flex;
   flex-direction: column;
   background: var(--chrome);
@@ -654,7 +721,8 @@ main {
 @media (max-width: 720px) {
   .menubar,
   .window-tools .win,
-  .chat {
+  .chat,
+  .chat-resize {
     display: none;
   }
   .sidebar {

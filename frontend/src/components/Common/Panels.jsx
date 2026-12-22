@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import Icon from './Icon.jsx'
 
-export function Terminal({ lines, onCommand, onClose }) {
+export function Terminal({ lines, onCommand, onClose, style }) {
   const [value, setValue] = useState('')
   const end = useRef(null)
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [lines])
   return (
-    <section className="terminal" aria-label="Terminal">
+    <section className="terminal" aria-label="Terminal" style={style}>
       <header><b>Terminal</b><button onClick={() => onCommand('clear')}>Clear</button><button aria-label="Close panel" onClick={onClose}><Icon name="close" size={14} /></button></header>
       <div className="output">
         {lines.map((l, i) => <div key={i}>{l}</div>)}
@@ -19,10 +19,10 @@ export function Terminal({ lines, onCommand, onClose }) {
   )
 }
 
-export function Chat({ messages, onSend, onClose }) {
+export function Chat({ messages, onSend, onClose, style }) {
   const [text, setText] = useState('')
   return (
-    <aside className="chat">
+    <aside className="chat" style={style}>
       <h2>Team chat <button aria-label="Close chat" onClick={onClose}><Icon name="close" size={14} /></button></h2>
       <div className="messages">
         {!messages.length && <p className="muted">No messages yet. Say hello.</p>}

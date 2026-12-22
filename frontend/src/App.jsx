@@ -216,7 +216,12 @@ export default function App() {
       <Navbar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} />
       <div className="body">
         <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} onLogout={() => navigate('logout')} />
-        {layout.sidebar && <Sidebar view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} account={me} settings={settings} actions={actions} />}
+        {layout.sidebar && (
+          <>
+            <Sidebar style={{ width: panelSizes.sidebar }} view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} account={me} settings={settings} actions={actions} />
+            <ResizeHandle label="Resize sidebar" axis="x" value={panelSizes.sidebar} min={180} max={480} onResize={(value) => resize('sidebar', value)} />
+          </>
+        )}
         <main>
           <div className="tabs">
             {tabs.map((t) => (
@@ -236,19 +241,38 @@ export default function App() {
                 <DiffView original={ws.base.get(diff) ?? ''} modified={contents[diff]} settings={settings} />
               </div>
             ) : file ? (
-              <>
+              layout.split ? (
+                <>
+                  <div className="split-pane" style={{ flexBasis: `${panelSizes.split}%` }}>
+                    <Editor key="main" model={modelFor(file)} ytext={ws.files.get(file)} awareness={ws.awareness} settings={settings} onReady={onReady} onCursor={setCursor} onRun={() => run(file)} />
+                  </div>
+                  <ResizeHandle label="Resize editor split" axis="x" percentage value={panelSizes.split} min={25} max={75} onResize={(value) => resize('split', value)} />
+                  <div className="split-pane split-pane-secondary">
+                    <Editor key="split" model={modelFor(file)} settings={settings} onRun={() => run(file)} />
+                  </div>
+                </>
+              ) : (
                 <Editor key="main" model={modelFor(file)} ytext={ws.files.get(file)} awareness={ws.awareness} settings={settings} onReady={onReady} onCursor={setCursor} onRun={() => run(file)} />
-                {layout.split && <Editor key="split" model={modelFor(file)} settings={settings} onRun={() => run(file)} />}
-              </>
+              )
             ) : active === WELCOME ? (
               <Welcome names={names} actions={actions} />
             ) : (
               <div className="empty"><Logo size={64} /><p>Press F2 for commands</p></div>
             )}
           </div>
-          {layout.panel && <Terminal lines={terminal} onCommand={command} onClose={() => toggle('panel')} />}
+          {layout.panel && (
+            <>
+              <ResizeHandle label="Resize terminal" axis="y" reverse value={panelSizes.terminal} min={120} max={500} onResize={(value) => resize('terminal', value)} />
+              <Terminal style={{ height: panelSizes.terminal }} lines={terminal} onCommand={command} onClose={() => toggle('panel')} />
+            </>
+          )}
         </main>
-        {layout.chat && <Chat messages={ws.chat.toArray()} onSend={(text) => ws.chat.push([{ who: me.name, color: me.color, time: now(), text }])} onClose={() => toggle('chat')} />}
+        {layout.chat && (
+          <>
+            <ResizeHandle label="Resize chat" axis="x" reverse value={panelSizes.chat} min={200} max={500} onResize={(value) => resize('chat', value)} className="chat-resize" />
+            <Chat style={{ width: panelSizes.chat }} messages={ws.chat.toArray()} onSend={(text) => ws.chat.push([{ who: me.name, color: me.color, time: now(), text }])} onClose={() => toggle('chat')} />
+          </>
+        )}
       </div>
       <footer className="status">
         <button onClick={() => show('branch')}><Icon name="branch" size={13} /> main{changed.length > 0 && '*'}</button>

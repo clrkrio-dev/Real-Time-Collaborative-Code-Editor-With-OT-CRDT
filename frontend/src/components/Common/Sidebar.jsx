@@ -90,7 +90,7 @@ const TITLES = { files: 'Explorer', search: 'Search', branch: 'Source control', 
 
 export default function Sidebar({ view, ...p }) {
   return (
-    <aside className="sidebar">
+    <aside className="sidebar" style={p.style}>
       <h2>{TITLES[view]}</h2>
       {view === 'files' && <Explorer names={p.names} active={p.active} actions={p.actions} />}
       {view === 'search' && <Search contents={p.contents} actions={p.actions} />}
