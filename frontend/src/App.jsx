@@ -69,6 +69,7 @@ export default function App() {
   const pendingLine = useRef(null)
   const fileInput = useRef(null)
   const folderInput = useRef(null)
+  const shortcut = useRef({})
 
   // re-render whenever anyone changes the shared document or their presence
   useEffect(() => {
@@ -351,9 +352,18 @@ export default function App() {
     Help: [['About CodeDuo', () => setDialog({ title: 'CodeDuo', text: 'A collaborative editor built with React, Monaco and Yjs.', onOk: () => {} })]],
   }
 
+  shortcut.current = { run, toggle }
+
   useEffect(() => {
     const onKey = (e) => {
       if (e.key === 'F2' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')) { e.preventDefault(); setPalette(true) }
+      else if ((e.ctrlKey || e.metaKey) && e.altKey && e.key.toLowerCase() === 'i') { e.preventDefault(); shortcut.current.toggle('chat') }
+      else if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        const tag = e.target?.tagName
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || e.target?.isContentEditable) return
+        e.preventDefault()
+        shortcut.current.run()
+      }
     }
     window.addEventListener('keydown', onKey, true)
     return () => window.removeEventListener('keydown', onKey, true)
@@ -392,7 +402,7 @@ export default function App() {
       <style>{cursorCss}</style>
       <input ref={fileInput} type="file" multiple hidden onChange={importFiles} />
       <input ref={folderInput} type="file" webkitdirectory="" hidden onChange={importFiles} />
-      <Navbar menus={menus} onSearch={actions.palette} layout={layout} onToggle={toggle} onWindow={onWindow} />
+      <Navbar menus={menus} layout={layout} onToggle={toggle} onWindow={onWindow} />
       <div className="body">
         <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} onLogout={() => navigate('logout')} />
         {layout.sidebar && (
@@ -462,7 +472,14 @@ export default function App() {
             ) : active === WELCOME ? (
               <Welcome names={names} actions={actions} />
             ) : (
-              <div className="empty"><Logo size={64} /><p>Press F2 for commands</p></div>
+              <div className="empty">
+                <div className="empty-watermark"><Logo size={220} /></div>
+                <ul className="empty-actions" aria-label="Editor shortcuts">
+                  <li><Icon name="chat" size={15} /><span>Open Chat</span><kbd><b>Ctrl</b>+<b>Alt</b>+<b>I</b></kbd></li>
+                  <li><Icon name="more" size={15} /><span>Show All Commands</span><kbd><b>F2</b></kbd></li>
+                  <li><Icon name="run" size={15} /><span>Run File</span><kbd><b>Ctrl</b>+<b>Enter</b></kbd></li>
+                </ul>
+              </div>
             )}
           </div>
           {layout.panel && (
