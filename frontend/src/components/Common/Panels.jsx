@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import Icon from './Icon.jsx'
+import Icon, { FileIcon } from './Icon.jsx'
 
 export function Terminal({ lines, onCommand, onClose, style }) {
   const [value, setValue] = useState('')
@@ -19,20 +19,55 @@ export function Terminal({ lines, onCommand, onClose, style }) {
   )
 }
 
-export function Chat({ messages, onSend, onClose, style }) {
+export function Chat({ messages, reactions, userId, onSend, onReact, onOpenLocation, onClose, style }) {
   const [text, setText] = useState('')
+  const end = useRef(null)
+  const reactionOptions = ['👍', '❤️', '🎉']
+  const reactionEntries = [...(reactions?.entries() ?? [])]
+  useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [messages.length])
+
   return (
     <aside className="chat" style={style}>
-      <h2>Team chat <button aria-label="Close chat" onClick={onClose}><Icon name="close" size={14} /></button></h2>
+      <h2><span>Team chat</span><button aria-label="Close chat" onClick={onClose}><Icon name="close" size={14} /></button></h2>
       <div className="messages">
         {!messages.length && <p className="muted">No messages yet. Say hello.</p>}
         {messages.map((m, i) => (
-          <div key={i}><b style={{ '--c': m.color }}>{m.who}</b><small>{m.time}</small><p>{m.text}</p></div>
+          <div key={m.id ?? i} className={`message${m.senderId === userId ? ' message-own' : ''}`}>
+            <div className="message-heading">
+              <b style={{ '--c': m.color }}>{m.who}</b><small>{m.time}</small>
+            </div>
+            <p className="message-bubble">{m.text}</p>
+            {m.file && (
+              <button className="message-location" onClick={() => onOpenLocation(m.file, m.line)} title={`Open ${m.file} at line ${m.line}`}>
+                <FileIcon name={m.file} size={13} /> {m.file} · Ln {m.line}
+              </button>
+            )}
+            <div className="message-reactions" aria-label="Message reactions">
+              {reactionOptions.map((emoji) => {
+                const messageId = m.id ?? `legacy-${i}`
+                const prefix = `${messageId}:${emoji}:`
+                const count = reactionEntries.filter(([key, active]) => key.startsWith(prefix) && active).length
+                const pressed = reactions?.get(`${prefix}${userId}`) === true
+                return (
+                  <button
+                    key={emoji}
+                    className={pressed ? 'reaction-on' : ''}
+                    aria-label={`${pressed ? 'Remove' : 'Add'} ${emoji} reaction${count ? `, ${count} total` : ''}`}
+                    aria-pressed={pressed}
+                    onClick={() => onReact(messageId, emoji)}
+                  >
+                    {emoji}{count > 0 && <span>{count}</span>}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         ))}
+        <div ref={end} />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) onSend(text.trim()); setText('') }}>
         <input aria-label="Message" placeholder="Message the team" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="primary">Send</button>
+        <button className="primary" aria-label="Send message">Send</button>
       </form>
     </aside>
   )

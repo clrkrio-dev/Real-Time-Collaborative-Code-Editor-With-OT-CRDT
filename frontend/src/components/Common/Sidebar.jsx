@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import Icon from './Icon.jsx'
+import Icon, { FileIcon } from './Icon.jsx'
 
 function makeTree(names, folderPaths) {
   const root = { name: '', path: '', folders: new Map(), files: [] }
@@ -28,7 +28,7 @@ function FileEntry({ file, active, actions }) {
   return (
     <div className={`tree-item ${active === file.path ? 'on' : ''}`}>
       <button role="treeitem" aria-selected={active === file.path} className="tree-file" onClick={() => actions.open(file.path)}>
-        <Icon name="file" size={14} />
+        <FileIcon name={file.name} size={15} />
         <span>{file.name}</span>
       </button>
       <button className="tree-delete" aria-label={`Delete ${file.name}`} title="Delete" onClick={() => actions.remove(file.path)}><Icon name="close" size={12} /></button>
@@ -112,22 +112,82 @@ function Search({ contents, actions }) {
 
 function SourceControl({ changed, commits, actions }) {
   const [message, setMessage] = useState('')
+  const [changesExpanded, setChangesExpanded] = useState(false)
+  const [historyExpanded, setHistoryExpanded] = useState(true)
+  const history = [...commits].reverse()
+
   return (
-    <>
-      <input aria-label="Commit message" placeholder="Commit message" value={message} onChange={(e) => setMessage(e.target.value)} />
-      <button className="primary" disabled={!changed.length} onClick={() => { actions.commit(message || 'Update files'); setMessage('') }}>Commit {changed.length || ''}</button>
-      <h3>Changes</h3>
-      {!changed.length && <p className="muted">No changes.</p>}
-      {changed.map((name) => <button key={name} className="item" onClick={() => actions.diff(name)}><span className="grow">{name}</span><b>M</b></button>)}
-      <h3>History</h3>
-      {!commits.length && <p className="muted">No commits yet.</p>}
-      {[...commits].reverse().map((c) => (
-        <div key={c.id} className="item">
-          <span className="grow">{c.message}<small>{c.who} · {c.time}</small></span>
-          <button onClick={() => actions.restore(c)}>Restore</button>
+    <div className="source-control">
+      <section className="sc-changes">
+        <h3 className="sc-section-title"><Icon name="chevronDown" size={14} /> Changes</h3>
+        <form className="sc-commit-form" onSubmit={(event) => {
+          event.preventDefault()
+          if (!changed.length) return
+          actions.commit(message.trim() || 'Update files')
+          setMessage('')
+        }}>
+          <input
+            aria-label="Commit message"
+            placeholder="Message (Ctrl+Enter to commit)"
+            value={message}
+            onChange={(event) => setMessage(event.target.value)}
+            onKeyDown={(event) => {
+              if ((event.ctrlKey || event.metaKey) && event.key === 'Enter' && changed.length) {
+                event.preventDefault()
+                event.currentTarget.form.requestSubmit()
+              }
+            }}
+          />
+          <button className="primary sc-commit-button" disabled={!changed.length}>
+            <Icon name="check" size={15} /> Commit
+          </button>
+        </form>
+        <button className="sc-group-toggle" aria-expanded={changesExpanded} onClick={() => setChangesExpanded((expanded) => !expanded)}>
+          <Icon name={changesExpanded ? 'chevronDown' : 'chevronRight'} size={14} />
+          <span>Changes</span>
+          <span className="sc-count">{changed.length}</span>
+        </button>
+        {changesExpanded && (
+          <div className="sc-changed-files">
+            {!changed.length && <p className="muted">No changes.</p>}
+            {changed.map((name) => (
+              <button key={name} className="item" title={name} onClick={() => actions.diff(name)}>
+                <FileIcon name={name} size={14} />
+                <span className="sc-file-name">{name}</span>
+                <b className="sc-modified">M</b>
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="sc-history">
+        <div className="sc-history-heading">
+          <button className="sc-section-title" aria-expanded={historyExpanded} onClick={() => setHistoryExpanded((expanded) => !expanded)}>
+            <Icon name={historyExpanded ? 'chevronDown' : 'chevronRight'} size={14} />
+            <span>History</span>
+          </button>
+          <span className="sc-branch"><Icon name="branch" size={13} /> main</span>
         </div>
-      ))}
-    </>
+        {historyExpanded && (
+          <div className="sc-commit-list">
+            {!history.length && <p className="muted sc-empty-history">No commits yet.</p>}
+            {history.map((commit, index) => (
+              <button
+                key={commit.id}
+                className={`sc-commit-entry${index === 0 ? ' sc-commit-current' : ''}`}
+                title={`${commit.message} — ${commit.who} · ${commit.time}`}
+                onClick={() => actions.restore(commit)}
+              >
+                <span className="sc-commit-graph" aria-hidden="true"><i /></span>
+                <span className="sc-commit-message">{commit.message}</span>
+                {index === 0 && <span className="sc-head-label">main</span>}
+              </button>
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   )
 }
 
@@ -163,7 +223,7 @@ const TITLES = { files: 'Explorer', search: 'Search', branch: 'Source control', 
 
 export default function Sidebar({ view, ...p }) {
   return (
-    <aside className="sidebar" style={p.style}>
+    <aside className={`sidebar${view === 'branch' ? ' sidebar-source-control' : ''}`} style={p.style}>
       <div className="sidebar-heading">
         <h2>{TITLES[view]}</h2>
         <span className="sidebar-more" aria-hidden="true"><Icon name="more" size={16} /></span>

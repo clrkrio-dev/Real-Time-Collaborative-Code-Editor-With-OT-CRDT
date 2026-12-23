@@ -39,6 +39,7 @@ export function createWorkspace() {
   const base = doc.getMap('base') // last committed content, used by Source Control
   const commits = doc.getArray('commits')
   const chat = doc.getArray('chat')
+  const chatReactions = doc.getMap('chatReactions')
 
   let saved = null
   try { saved = localStorage.getItem(KEY) } catch { /* storage blocked */ }
@@ -70,7 +71,7 @@ export function createWorkspace() {
   if (url) new WebsocketProvider(url, 'tandem-room', doc, { awareness })
   else if (typeof BroadcastChannel !== 'undefined') connectTabs(doc, awareness)
 
-  return { doc, files, folders, base, commits, chat, awareness, me: { name, color } }
+  return { doc, files, folders, base, commits, chat, chatReactions, awareness, me: { name, color } }
 }
 
 function connectTabs(doc, awareness) {

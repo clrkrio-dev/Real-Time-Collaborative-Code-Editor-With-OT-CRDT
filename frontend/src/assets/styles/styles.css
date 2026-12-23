@@ -457,6 +457,206 @@ h3 {
   white-space: nowrap;
   text-overflow: ellipsis;
 }
+.sidebar-source-control {
+  overflow: hidden;
+}
+.source-control {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.sc-changes {
+  flex: none;
+}
+.sc-section-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.sc-section-title svg {
+  flex: none;
+  color: var(--mute);
+}
+.sc-commit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 7px 5px 5px;
+}
+.sc-commit-form input {
+  width: 100%;
+  height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+.sc-commit-button {
+  width: 100%;
+  height: 32px;
+  padding: 5px 10px;
+  border-radius: 5px;
+  background: #197da7;
+  color: #fff;
+  font-size: 13px;
+}
+.sc-commit-button:hover:not(:disabled) {
+  background: #218db8;
+  color: #fff;
+}
+.sc-commit-button:disabled {
+  opacity: .48;
+}
+.sc-group-toggle {
+  width: 100%;
+  min-height: 28px;
+  justify-content: flex-start;
+  gap: 5px;
+  padding: 2px 6px;
+  color: var(--text);
+  text-align: left;
+}
+.sc-group-toggle > span:nth-child(2) {
+  flex: 1;
+}
+.sc-count {
+  min-width: 21px;
+  height: 21px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: #267fa5;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+}
+.sc-changed-files {
+  padding-left: 18px;
+}
+.sc-changed-files .item {
+  width: 100%;
+  min-width: 0;
+  min-height: 26px;
+  border-radius: 3px;
+  font-size: 12px;
+}
+.sc-file-name,
+.sc-commit-message {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sc-modified {
+  color: #e2b45a;
+  font-size: 11px;
+}
+.sc-history {
+  min-height: 120px;
+  max-height: 45%;
+  flex: 0 1 38%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  margin-top: auto;
+  border-top: 1px solid var(--line);
+}
+.sc-history-heading {
+  min-height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.sc-history-heading .sc-section-title {
+  flex: 1;
+}
+.sc-branch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-right: 5px;
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: var(--soft);
+  color: var(--text);
+  font-size: 11px;
+}
+.sc-branch svg {
+  color: var(--accent);
+}
+.sc-commit-list {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  padding-bottom: 6px;
+}
+.sc-commit-entry {
+  width: 100%;
+  min-width: 0;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 5px 2px 0;
+  border-radius: 3px;
+  color: var(--text);
+  text-align: left;
+}
+.sc-commit-entry:hover {
+  background: var(--soft);
+}
+.sc-commit-graph {
+  width: 16px;
+  height: 26px;
+  flex: none;
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.sc-commit-graph::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: #579fea;
+}
+.sc-commit-entry:first-child .sc-commit-graph::before {
+  top: 13px;
+}
+.sc-commit-entry:last-child .sc-commit-graph::before {
+  bottom: 13px;
+}
+.sc-commit-graph i {
+  width: 9px;
+  height: 9px;
+  z-index: 1;
+  border: 2px solid #579fea;
+  border-radius: 50%;
+  background: var(--bg);
+}
+.sc-head-label {
+  flex: none;
+  padding: 1px 5px;
+  border-radius: 9px;
+  background: #236896;
+  color: #e9f5ff;
+  font-size: 10px;
+}
+.sc-empty-history {
+  margin: 8px 6px;
+  font-size: 12px;
+}
 .dot {
   width: 9px;
   height: 9px;
@@ -733,13 +933,35 @@ main {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  margin: 0;
+  padding: 12px;
+  border-bottom: 1px solid var(--line);
 }
 .messages {
   flex: 1;
   overflow: auto;
-  padding: 0 12px;
+  padding: 14px 12px;
 }
-.messages b::before {
+.message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+.message-own {
+  align-items: flex-end;
+}
+.message-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 3px 4px;
+}
+.message-heading b {
+  font-size: 12px;
+  font-weight: 600;
+}
+.message-heading b::before {
   content: "";
   display: inline-block;
   width: 8px;
@@ -748,21 +970,60 @@ main {
   border-radius: 50%;
   background: var(--c);
 }
-.messages small {
-  margin-left: 8px;
+.message-heading small {
   color: var(--mute);
 }
-.messages p {
-  margin: 3px 0 12px;
-  padding: 7px 10px;
-  border-radius: 8px;
+.message-bubble {
+  max-width: 90%;
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 4px 13px 13px;
   background: var(--soft);
   overflow-wrap: anywhere;
+}
+.message-own .message-bubble {
+  border-radius: 13px 4px 13px 13px;
+  background: color-mix(in srgb, var(--accent) 18%, var(--soft));
+}
+.message-location {
+  max-width: 100%;
+  margin: 5px 2px 0;
+  padding: 3px 7px;
+  overflow: hidden;
+  color: var(--mute);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.message-reactions {
+  display: flex;
+  gap: 4px;
+  margin: 5px 2px 0;
+}
+.message-reactions button {
+  min-width: 30px;
+  justify-content: center;
+  gap: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--mute);
+  font-size: 12px;
+}
+.message-reactions button:hover,
+.message-reactions button.reaction-on {
+  border-color: var(--accent);
+  background: var(--soft);
+  color: var(--text);
+}
+.message-reactions span {
+  font-size: 10px;
 }
 .chat form {
   display: flex;
   gap: 6px;
-  padding: 8px;
+  padding: 10px;
+  border-top: 1px solid var(--line);
 }
 .chat input {
   flex: 1;

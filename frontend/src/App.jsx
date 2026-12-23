@@ -12,7 +12,7 @@ import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
 import Logout from './pages/Logout.jsx'
 import Editor, { DiffView } from './components/Editor/CodeEditor.jsx'
-import Icon, { Logo } from './components/Common/Icon.jsx'
+import Icon, { FileIcon, Logo } from './components/Common/Icon.jsx'
 import { Chat, Dialog, Palette, Terminal } from './components/Common/Panels.jsx'
 
 const ws = createWorkspace()
@@ -293,7 +293,7 @@ export default function App() {
           <div className="tabs">
             {tabs.map((t) => (
               <div key={t} className={`tab ${t === active ? 'on' : ''}`}>
-                <button onClick={() => open(t)}>{t === WELCOME ? <Logo size={14} /> : <Icon name="file" size={14} />} {t}{changed.includes(t) && ' •'}</button>
+                <button onClick={() => open(t)}>{t === WELCOME ? <Logo size={14} /> : <FileIcon name={t} size={15} />} {t}{changed.includes(t) && ' •'}</button>
                 <button aria-label={`Close ${t}`} onClick={() => close(t)}><Icon name="close" size={12} /></button>
               </div>
             ))}
@@ -337,7 +337,27 @@ export default function App() {
         {layout.chat && (
           <>
             <ResizeHandle label="Resize chat" axis="x" reverse value={panelSizes.chat} min={200} max={500} onResize={(value) => resize('chat', value)} className="chat-resize" />
-            <Chat style={{ width: panelSizes.chat }} messages={ws.chat.toArray()} onSend={(text) => ws.chat.push([{ who: me.name, color: me.color, time: now(), text }])} onClose={() => toggle('chat')} />
+            <Chat
+              style={{ width: panelSizes.chat }}
+              messages={ws.chat.toArray()}
+              reactions={ws.chatReactions}
+              userId={ws.doc.clientID}
+              onSend={(text) => ws.chat.push([{
+                id: `${ws.doc.clientID}-${Date.now()}-${ws.chat.length}`,
+                senderId: ws.doc.clientID,
+                who: me.name,
+                color: me.color,
+                time: now(),
+                text,
+                ...(file ? { file, line: cursor.lineNumber } : {}),
+              }])}
+              onReact={(messageId, emoji) => ws.doc.transact(() => {
+                const key = `${messageId}:${emoji}:${ws.doc.clientID}`
+                ws.chatReactions.set(key, !ws.chatReactions.get(key))
+              })}
+              onOpenLocation={(name, line) => { if (ws.files.has(name)) open(name, line) }}
+              onClose={() => toggle('chat')}
+            />
           </>
         )}
       </div>
