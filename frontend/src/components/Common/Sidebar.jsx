@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Icon, { FileIcon } from './Icon.jsx'
+import { ContextMenu } from './Panels.jsx'
 
 function makeTree(names, folderPaths) {
   const root = { name: '', path: '', folders: new Map(), files: [] }
@@ -24,9 +25,9 @@ function makeTree(names, folderPaths) {
   return root
 }
 
-function FileEntry({ file, active, actions }) {
+function FileEntry({ file, active, actions, onMenu }) {
   return (
-    <div className={`tree-item ${active === file.path ? 'on' : ''}`}>
+    <div className={`tree-item ${active === file.path ? 'on' : ''}`} onContextMenu={(event) => onMenu(event, file.path)}>
       <button role="treeitem" aria-selected={active === file.path} className="tree-file" onClick={() => actions.open(file.path)}>
         <FileIcon name={file.name} size={15} />
         <span>{file.name}</span>
@@ -36,7 +37,7 @@ function FileEntry({ file, active, actions }) {
   )
 }
 
-function FolderEntry({ folder, active, actions }) {
+function FolderEntry({ folder, active, actions, onMenu }) {
   const [expanded, setExpanded] = useState(false)
 
   return (
@@ -50,19 +51,19 @@ function FolderEntry({ folder, active, actions }) {
         <button className="tree-delete" aria-label={`Delete folder ${folder.name}`} title="Delete folder" onClick={() => actions.removeFolder(folder.path)}><Icon name="close" size={12} /></button>
       </div>
       {expanded && <div className="folder-children" role="group">
-        <TreeEntries node={folder} active={active} actions={actions} />
+        <TreeEntries node={folder} active={active} actions={actions} onMenu={onMenu} />
       </div>}
     </div>
   )
 }
 
-function TreeEntries({ node, active, actions }) {
+function TreeEntries({ node, active, actions, onMenu }) {
   const folders = [...node.folders.values()].sort((a, b) => a.name.localeCompare(b.name))
   const files = [...node.files].sort((a, b) => a.name.localeCompare(b.name))
   return (
     <>
-      {folders.map((folder) => <FolderEntry key={folder.path} folder={folder} active={active} actions={actions} />)}
-      {files.map((file) => <FileEntry key={file.path} file={file} active={active} actions={actions} />)}
+      {folders.map((folder) => <FolderEntry key={folder.path} folder={folder} active={active} actions={actions} onMenu={onMenu} />)}
+      {files.map((file) => <FileEntry key={file.path} file={file} active={active} actions={actions} onMenu={onMenu} />)}
     </>
   )
 }
@@ -70,7 +71,22 @@ function TreeEntries({ node, active, actions }) {
 function Explorer({ names, folders, active, actions }) {
   const [expanded, setExpanded] = useState(true)
   const [treeGeneration, setTreeGeneration] = useState(0)
+  const [menu, setMenu] = useState(null)
   const tree = makeTree(names, folders)
+  const fileMenu = menu ? [
+    { label: 'Open', action: () => actions.open(menu.path) },
+    { label: 'Open to the Side', action: () => actions.openToSide(menu.path) },
+    '-',
+    { label: 'Open Changes', action: () => actions.diff(menu.path) },
+    { label: 'Download', action: () => actions.download(menu.path) },
+    '-',
+    { label: 'Copy Path', action: () => actions.copyPath(menu.path) },
+    '-',
+    { label: 'Rename…', action: () => actions.rename(menu.path) },
+    { label: 'Duplicate', action: () => actions.duplicate(menu.path) },
+    '-',
+    { label: 'Delete', action: () => actions.remove(menu.path) },
+  ] : []
 
   return (
     <div className="workspace-tree" role="tree" aria-label="Workspace files">
@@ -86,7 +102,8 @@ function Explorer({ names, folders, active, actions }) {
           <button aria-label="Collapse all" title="Collapse all" onClick={() => { setExpanded(false); setTreeGeneration((generation) => generation + 1) }}><Icon name="collapseAll" size={15} /></button>
         </div>
       </div>
-      {expanded && <div className="workspace-children" role="group" key={treeGeneration}><TreeEntries node={tree} active={active} actions={actions} /></div>}
+      {expanded && <div className="workspace-children" role="group" key={treeGeneration}><TreeEntries node={tree} active={active} actions={actions} onMenu={(event, path) => { event.preventDefault(); setMenu({ x: event.clientX, y: event.clientY, path }) }} /></div>}
+      {menu && <ContextMenu x={menu.x} y={menu.y} items={fileMenu} onClose={() => setMenu(null)} />}
     </div>
   )
 }

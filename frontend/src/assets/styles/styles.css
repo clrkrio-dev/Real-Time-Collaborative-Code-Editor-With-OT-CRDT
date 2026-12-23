@@ -408,6 +408,34 @@ kbd {
 }
 .tree-item:hover .tree-delete,
 .tree-item:focus-within .tree-delete { opacity: 1; }
+.context-menu {
+  position: fixed;
+  z-index: 50;
+  min-width: 210px;
+  padding: 4px;
+  background: var(--chrome);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  box-shadow: 0 12px 32px #0007;
+}
+.context-menu button {
+  width: 100%;
+  justify-content: space-between;
+  padding: 4px 10px;
+  border-radius: 4px;
+  text-align: left;
+  font-size: 12.5px;
+}
+.context-menu kbd {
+  color: var(--mute);
+  font-family: inherit;
+  font-size: 11px;
+}
+.context-menu hr {
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 4px 0;
+}
 h2 {
   font-size: 11px;
   letter-spacing: 0.08em;
@@ -746,6 +774,7 @@ main {
 }
 .split-pane {
   display: flex;
+  flex-direction: column;
   min-width: 0;
   min-height: 0;
   flex-grow: 0;
@@ -753,6 +782,70 @@ main {
 }
 .split-pane-secondary {
   flex: 1 1 0;
+}
+.pane-tabs {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  flex: none;
+  overflow-x: auto;
+  background: var(--chrome);
+  border-bottom: 1px solid var(--line);
+}
+.pane-tab {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 100%;
+  padding: 0 8px;
+  border-right: 1px solid var(--line);
+  border-top: 2px solid var(--accent);
+  background: var(--bg);
+  color: var(--text);
+  white-space: nowrap;
+}
+.pane-tab-name {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.pane-tab-name select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+.pane-tab button {
+  padding: 2px;
+}
+.pane-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 12px;
+  color: var(--mute);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.pane-breadcrumbs span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pane-breadcrumbs i {
+  font-style: normal;
+}
+.pane-breadcrumbs .current {
+  color: var(--text);
+}
+.split-empty {
+  margin: auto;
+  padding: 12px;
 }
 .monaco-host {
   flex: 1;

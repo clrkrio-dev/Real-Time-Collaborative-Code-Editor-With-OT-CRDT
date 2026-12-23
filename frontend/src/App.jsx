@@ -12,6 +12,7 @@ import Home from './pages/Home.jsx'
 import Login from './pages/Login.jsx'
 import Logout from './pages/Logout.jsx'
 import Editor, { DiffView } from './components/Editor/CodeEditor.jsx'
+import PaneHeader from './components/Editor/PaneHeader.jsx'
 import Icon, { FileIcon, Logo } from './components/Common/Icon.jsx'
 import { Chat, Dialog, Palette, Terminal } from './components/Common/Panels.jsx'
 
@@ -43,6 +44,7 @@ export default function App() {
   const [active, setActive] = useState(WELCOME)
   const [view, setView] = useState('files')
   const [layout, setLayout] = useState({ sidebar: true, panel: false, chat: false, split: false })
+  const [splitFile, setSplitFile] = useState(null)
   const [panelSizes, setPanelSizes] = useState({
     sidebar: window.innerWidth <= 720 ? 180 : 250,
     chat: 270,
@@ -73,6 +75,7 @@ export default function App() {
   const folderPaths = [...ws.folders.keys()].sort()
   const contents = snapshot(ws.files)
   const file = ws.files.has(active) ? active : null
+  const splitName = splitFile && ws.files.has(splitFile) ? splitFile : null
   const changed = names.filter((n) => contents[n] !== ws.base.get(n))
   const me = ws.me
   const peers = [...ws.awareness.getStates()].filter(([, s]) => s.user).map(([id, s]) => ({ id, ...s.user, file: s.file, me: id === ws.doc.clientID }))
@@ -95,6 +98,10 @@ export default function App() {
     if (active === name) setActive(rest.at(-1) ?? null)
   }
   const toggle = (key) => setLayout((l) => ({ ...l, [key]: !l[key] }))
+  const toggleSplit = () => {
+    if (!layout.split && !splitName) setSplitFile(file)
+    toggle('split')
+  }
   const show = (id) => { setView(id); setLayout((l) => ({ ...l, sidebar: true })) }
   const set = (key, value) => setSettings((s) => ({ ...s, [key]: value }))
   const resize = (key, value) => setPanelSizes((sizes) => ({ ...sizes, [key]: value }))
@@ -141,6 +148,7 @@ export default function App() {
     text: 'This removes it for everyone in the session.',
     onOk: () => {
       close(name)
+      if (splitFile === name) setSplitFile(null)
       ws.doc.transact(() => { ws.files.delete(name); ws.base.delete(name) })
       monaco.editor.getModel(uriFor(name))?.dispose()
     },
@@ -148,17 +156,70 @@ export default function App() {
   const removeFolder = (path) => setDialog({
     title: `Delete folder "${path}"?`,
     text: 'This removes the folder and everything inside it for everyone in the session.',
-    onOk: () => ws.doc.transact(() => {
-      const prefix = `${path}/`
-      names.filter((name) => name.startsWith(prefix)).forEach((name) => {
-        close(name)
-        ws.files.delete(name)
-        ws.base.delete(name)
-        monaco.editor.getModel(uriFor(name))?.dispose()
+    onOk: () => {
+      if (splitFile?.startsWith(`${path}/`)) setSplitFile(null)
+      ws.doc.transact(() => {
+        const prefix = `${path}/`
+        names.filter((name) => name.startsWith(prefix)).forEach((name) => {
+          close(name)
+          ws.files.delete(name)
+          ws.base.delete(name)
+          monaco.editor.getModel(uriFor(name))?.dispose()
+        })
+        folderPaths.filter((folder) => folder === path || folder.startsWith(prefix)).forEach((folder) => ws.folders.delete(folder))
       })
-      folderPaths.filter((folder) => folder === path || folder.startsWith(prefix)).forEach((folder) => ws.folders.delete(folder))
-    }),
+    },
   })
+
+  // open a file in the second split pane (turning the split on when needed)
+  const openToSide = (name) => {
+    if (!ws.files.has(name)) return
+    if (!file) open(name)
+    setSplitFile(name)
+    setLayout((l) => ({ ...l, split: true }))
+  }
+  const rename = (name) => setDialog({
+    title: `Rename ${name}`,
+    input: true,
+    value: name,
+    text: 'Use a relative path to move the file into a folder.',
+    onOk: (value) => {
+      const path = normalizePath(value)
+      if (path === name) return
+      const taken = ws.files.has(path) || ws.folders.has(path) || [...ws.files.keys()].some((n) => n.startsWith(`${path}/`))
+      if (!isValidPath(path) || taken) {
+        setDialog({ title: 'Invalid file path', text: 'Enter a valid relative path that is not already in use.', onOk: () => {} })
+        return
+      }
+      const text = ws.files.get(name)?.toString() ?? ''
+      ws.doc.transact(() => {
+        ws.files.set(path, new Y.Text(text))
+        ws.files.delete(name)
+        if (ws.base.has(name)) { ws.base.set(path, ws.base.get(name)); ws.base.delete(name) }
+      })
+      monaco.editor.getModel(uriFor(name))?.dispose()
+      setTabs((tabs) => tabs.map((tab) => (tab === name ? path : tab)))
+      setActive((current) => (current === name ? path : current))
+      setSplitFile((current) => (current === name ? path : current))
+      setDiff((current) => (current === name ? null : current))
+    },
+  })
+  const duplicate = (name) => {
+    if (!ws.files.has(name)) return
+    const parts = name.split('/')
+    const base = parts.pop()
+    const dot = base.lastIndexOf('.')
+    const stem = dot > 0 ? base.slice(0, dot) : base
+    const ext = dot > 0 ? base.slice(dot) : ''
+    let path = [...parts, `${stem} copy${ext}`].join('/')
+    for (let n = 2; ws.files.has(path) || ws.folders.has(path); n++) path = [...parts, `${stem} copy ${n}${ext}`].join('/')
+    write(path, ws.files.get(name).toString())
+    open(path)
+  }
+  const copyPath = async (name) => {
+    try { await navigator.clipboard.writeText(name); print(`Copied path: ${name}`) }
+    catch { print(name) }
+  }
   const importFiles = async (event) => {
     const picked = [...event.target.files].filter((f) => f.size < 200_000).slice(0, 40)
     event.target.value = ''
@@ -171,10 +232,10 @@ export default function App() {
     }
     if (imported[0]) open(imported[0])
   }
-  const download = () => {
-    if (!file) return
+  const download = (name = file) => {
+    if (!name || !ws.files.has(name)) return
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([contents[file]])); a.download = file.split('/').at(-1); a.click()
+    a.href = URL.createObjectURL(new Blob([ws.files.get(name).toString()])); a.download = name.split('/').at(-1); a.click()
     URL.revokeObjectURL(a.href)
   }
   const run = async (name = file) => {
@@ -227,6 +288,7 @@ export default function App() {
 
   const actions = {
     newFile, newFolder, open, remove, removeFolder, run: () => run(), commit, restore, set, invite,
+    openToSide, rename, duplicate, copyPath, download,
     openFile: () => fileInput.current.click(), openFolder: () => folderInput.current.click(),
     palette: () => setPalette(true), diff: (name) => setDiff(name),
   }
@@ -234,7 +296,7 @@ export default function App() {
     File: [['New file', newFile], ['Open file', actions.openFile], ['Open folder', actions.openFolder], ['Download file', download], ['Close tab', () => active && close(active)]],
     Edit: [['Undo', act('undo'), 'Ctrl+Z'], ['Redo', act('redo'), 'Ctrl+Y'], ['Find', act('actions.find'), 'Ctrl+F'], ['Replace', act('editor.action.startFindReplaceAction'), 'Ctrl+H'], ['Format document', act('editor.action.formatDocument')]],
     Selection: [['Select all', () => { editor.current?.focus(); editor.current?.setSelection(editor.current.getModel().getFullModelRange()) }], ['Copy line down', act('editor.action.copyLinesDownAction')], ['Toggle comment', act('editor.action.commentLine'), 'Ctrl+/']],
-    View: [['Command palette', actions.palette, 'F2'], ['Toggle side bar', () => toggle('sidebar')], ['Toggle panel', () => toggle('panel')], ['Toggle chat', () => toggle('chat')], ['Split editor', () => toggle('split')], ['Light or dark theme', () => set('theme', settings.theme === 'dark' ? 'light' : 'dark')]],
+    View: [['Command palette', actions.palette, 'F2'], ['Toggle side bar', () => toggle('sidebar')], ['Toggle panel', () => toggle('panel')], ['Toggle chat', () => toggle('chat')], ['Split editor', toggleSplit], ['Light or dark theme', () => set('theme', settings.theme === 'dark' ? 'light' : 'dark')]],
     Go: [['Go to file', actions.palette], ['Go to line', act('editor.action.gotoLine'), 'Ctrl+G'], ['Welcome page', () => open(WELCOME)]],
     Run: [['Run file', () => run(), 'Ctrl+Enter']],
     Terminal: [['Open terminal', () => setLayout((l) => ({ ...l, panel: true }))], ['Clear terminal', () => setTerminal([])]],
@@ -274,6 +336,8 @@ export default function App() {
     const label = String(p.name).replace(/[^\w ]/g, '')
     return `.yRemoteSelection-${p.id}{background:${p.color}44}.yRemoteSelectionHead-${p.id}{border-left:2px solid ${p.color}}.yRemoteSelectionHead-${p.id}::after{content:"${label}";background:${p.color}}`
   }).join('')
+  // in split mode each pane carries its own tab strip, so the global one is hidden
+  const splitting = layout.split && !!file && !diff
 
   return (
     <div className="app">
@@ -290,17 +354,19 @@ export default function App() {
           </>
         )}
         <main>
-          <div className="tabs">
-            {tabs.map((t) => (
-              <div key={t} className={`tab ${t === active ? 'on' : ''}`}>
-                <button onClick={() => open(t)}>{t === WELCOME ? <Logo size={14} /> : <FileIcon name={t} size={15} />} {t}{changed.includes(t) && ' •'}</button>
-                <button aria-label={`Close ${t}`} onClick={() => close(t)}><Icon name="close" size={12} /></button>
-              </div>
-            ))}
-            <span className="grow" />
-            {file && <button aria-label="Run file" title="Run file" onClick={() => run()}><Icon name="run" size={15} /></button>}
-            {file && <button aria-label="Split editor" title="Split editor" aria-pressed={layout.split} onClick={() => toggle('split')}><Icon name="split" size={15} /></button>}
-          </div>
+          {!splitting && (
+            <div className="tabs">
+              {tabs.map((t) => (
+                <div key={t} className={`tab ${t === active ? 'on' : ''}`}>
+                  <button onClick={() => open(t)}>{t === WELCOME ? <Logo size={14} /> : <FileIcon name={t} size={15} />} {t}{changed.includes(t) && ' •'}</button>
+                  <button aria-label={`Close ${t}`} onClick={() => close(t)}><Icon name="close" size={12} /></button>
+                </div>
+              ))}
+              <span className="grow" />
+              {file && <button aria-label="Run file" title="Run file" onClick={() => run()}><Icon name="run" size={15} /></button>}
+              {file && <button aria-label="Split editor" title="Split editor" aria-pressed={layout.split} onClick={toggleSplit}><Icon name="split" size={15} /></button>}
+            </div>
+          )}
           <div className="editors">
             {diff && ws.files.has(diff) ? (
               <div className="diff">
@@ -311,11 +377,19 @@ export default function App() {
               layout.split ? (
                 <>
                   <div className="split-pane" style={{ flexBasis: `${panelSizes.split}%` }}>
+                    <PaneHeader file={file} files={names} changed={changed.includes(file)} onPick={open} onClose={() => close(file)} closeLabel={`Close ${file}`}>
+                      <button aria-label="Run file" title="Run file" onClick={() => run(file)}><Icon name="run" size={15} /></button>
+                    </PaneHeader>
                     <Editor key="main" model={modelFor(file)} ytext={ws.files.get(file)} awareness={ws.awareness} settings={settings} onReady={onReady} onCursor={setCursor} onRun={() => run(file)} />
                   </div>
                   <ResizeHandle label="Resize editor split" axis="x" percentage value={panelSizes.split} min={25} max={75} onResize={(value) => resize('split', value)} />
                   <div className="split-pane split-pane-secondary">
-                    <Editor key="split" model={modelFor(file)} settings={settings} onRun={() => run(file)} />
+                    <PaneHeader file={splitName} files={names} changed={splitName ? changed.includes(splitName) : false} onPick={setSplitFile} onClose={() => toggle('split')} closeLabel="Close split editor">
+                      <button aria-label="Swap editors" title="Swap editors" disabled={!splitName || !file} onClick={() => { const previous = file; open(splitName); setSplitFile(previous) }}><Icon name="swap" size={13} /></button>
+                    </PaneHeader>
+                    {splitName
+                      ? <Editor key="split" model={modelFor(splitName)} ytext={splitName === file ? undefined : ws.files.get(splitName)} awareness={ws.awareness} settings={settings} onRun={() => run(splitName)} />
+                      : <p className="muted split-empty">Pick a file for this pane.</p>}
                   </div>
                 </>
               ) : (

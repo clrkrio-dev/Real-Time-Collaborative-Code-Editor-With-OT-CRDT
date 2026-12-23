@@ -10,6 +10,7 @@ const PATHS = {
   bottom: 'M3 4h18v16H3zM3 14h18',
   right: 'M3 4h18v16H3zM15 4v16',
   split: 'M3 4h18v16H3zM12 4v16',
+  swap: 'M7 7h13M17 4l3 3-3 3M17 17H4M7 14l-3 3 3 3',
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12l4 4L19 6',
   min: 'M5 12h14',

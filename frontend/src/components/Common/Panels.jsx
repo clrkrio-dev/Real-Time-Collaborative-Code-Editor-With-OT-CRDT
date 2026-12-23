@@ -105,3 +105,36 @@ export function Dialog({ dialog, onClose }) {
     </>
   )
 }
+
+export function ContextMenu({ x, y, items, onClose }) {
+  useEffect(() => {
+    const closeOnPointer = (event) => { if (!event.target.closest?.('.context-menu')) onClose() }
+    const closeOnKey = (event) => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('pointerdown', closeOnPointer, true)
+    window.addEventListener('keydown', closeOnKey)
+    window.addEventListener('blur', onClose)
+    window.addEventListener('resize', onClose)
+    window.addEventListener('scroll', onClose, true)
+    return () => {
+      window.removeEventListener('pointerdown', closeOnPointer, true)
+      window.removeEventListener('keydown', closeOnKey)
+      window.removeEventListener('blur', onClose)
+      window.removeEventListener('resize', onClose)
+      window.removeEventListener('scroll', onClose, true)
+    }
+  }, [onClose])
+
+  const width = 224
+  const height = items.reduce((total, item) => total + (item === '-' ? 9 : 27), 8)
+  return (
+    <div className="context-menu" role="menu" style={{ left: Math.min(x, window.innerWidth - width - 8), top: Math.min(y, window.innerHeight - height - 8) }}>
+      {items.map((item, i) => item === '-'
+        ? <hr key={i} />
+        : (
+          <button key={i} role="menuitem" disabled={item.disabled} onClick={() => { onClose(); item.action() }}>
+            <span>{item.label}</span>{item.shortcut && <kbd>{item.shortcut}</kbd>}
+          </button>
+        ))}
+    </div>
+  )
+}
