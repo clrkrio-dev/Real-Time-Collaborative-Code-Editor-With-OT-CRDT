@@ -22,11 +22,16 @@ export function Terminal({ lines, onCommand, onClose, style }) {
 export function Chat({ messages, reactions, userId, onSend, onEdit, onDelete, onReact, onOpenLocation, onClose, style }) {
   const [text, setText] = useState('')
   const [editing, setEditing] = useState(null)
+  const [now, setNow] = useState(() => Date.now())
   const end = useRef(null)
   const reactionOptions = ['👍', '❤️', '🎉']
   const reactionEntries = [...(reactions?.entries() ?? [])]
   const editWindow = 15 * 60 * 1000
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [messages.length])
+  useEffect(() => {
+    const timer = setInterval(() => setNow(Date.now()), 30000)
+    return () => clearInterval(timer)
+  }, [])
 
   const saveEdit = (event) => {
     event.preventDefault()
@@ -42,7 +47,7 @@ export function Chat({ messages, reactions, userId, onSend, onEdit, onDelete, on
         {!messages.length && <p className="muted">No messages yet. Say hello.</p>}
         {messages.map((m, i) => {
           const own = m.senderId === userId
-          const canEdit = own && m.id && m.createdAt && Date.now() - m.createdAt < editWindow
+          const canEdit = own && m.id && m.createdAt && now - m.createdAt < editWindow
           const canDelete = own && m.id
           const isEditing = editing?.id === m.id
           return (

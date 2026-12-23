@@ -692,11 +692,11 @@ h3 {
 .sc-commit-entry {
   width: 100%;
   min-width: 0;
-  height: 26px;
+  min-height: 42px;
   display: flex;
-  align-items: center;
-  gap: 5px;
-  padding: 2px 5px 2px 0;
+  align-items: stretch;
+  gap: 6px;
+  padding: 4px 6px 4px 0;
   border-radius: 3px;
   color: var(--text);
   text-align: left;
@@ -705,8 +705,7 @@ h3 {
   background: var(--soft);
 }
 .sc-commit-graph {
-  width: 16px;
-  height: 26px;
+  width: 18px;
   flex: none;
   position: relative;
   display: flex;
@@ -718,15 +717,19 @@ h3 {
   position: absolute;
   top: 0;
   bottom: 0;
-  left: 7px;
+  left: 8px;
   width: 2px;
   background: var(--link);
+  opacity: .65;
 }
 .sc-commit-entry:first-child .sc-commit-graph::before {
-  top: 13px;
+  top: 50%;
 }
 .sc-commit-entry:last-child .sc-commit-graph::before {
-  bottom: 13px;
+  bottom: 50%;
+}
+.sc-commit-entry:only-child .sc-commit-graph::before {
+  display: none;
 }
 .sc-commit-graph i {
   width: 9px;
@@ -735,6 +738,37 @@ h3 {
   border: 2px solid var(--link);
   border-radius: 50%;
   background: var(--bg);
+}
+.sc-commit-current .sc-commit-graph i {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.sc-commit-body {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+.sc-commit-top {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sc-commit-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mute);
+  font-size: 11px;
+}
+.sc-diff-added {
+  color: var(--success);
+}
+.sc-diff-removed {
+  color: var(--error);
 }
 .sc-head-label {
   flex: none;
@@ -1030,33 +1064,155 @@ main {
   font-weight: 700;
 }
 .art {
-  width: 240px;
-  padding: 16px;
+  width: 300px;
   border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--bg);
+  overflow: hidden;
 }
-.art div {
+.sk-window {
+  padding: 10px;
+}
+.sk-titlebar {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 12px 0;
+  justify-content: center;
+  margin-bottom: 9px;
 }
-.art i {
-  width: 10px;
-  height: 10px;
-  border-radius: 3px;
+.sk-titlebar span {
+  width: 48%;
+  height: 9px;
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  background: var(--soft);
 }
-.art span {
+.sk-body {
+  display: flex;
+  gap: 9px;
+}
+.sk-side {
+  width: 40%;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.sk-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.sk-side span,
+.sk-main span {
   height: 6px;
   border-radius: 3px;
   background: var(--soft);
 }
-.art em {
-  width: 2px;
-  height: 14px;
-  animation: blink 1.1s steps(1) infinite;
+.sk-side i,
+.sk-main i,
+.sk-main b {
+  flex: none;
 }
+.sk-new {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--link);
+}
+.sk-new b {
+  color: var(--on);
+  font-size: 9px;
+  line-height: 1;
+}
+.sk-new span {
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.sk-row.sk-on {
+  background: var(--soft);
+}
+.sk-row span {
+  flex: 1;
+}
+.sk-square {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+}
+.sk-ring {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 2px solid var(--link);
+  background: transparent;
+}
+.sk-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--link);
+}
+.sk-branch {
+  color: var(--accent);
+  font-size: 11px;
+  line-height: 9px;
+}
+.sk-bubble {
+  align-self: flex-end;
+  width: 78%;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--soft);
+}
+.sk-bubble span {
+  display: block;
+  height: 5px;
+  background: var(--mute);
+  opacity: .5;
+}
+.sk-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sk-check {
+  color: var(--success);
+  font-size: 9px;
+  line-height: 1;
+}
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.sk-cardrow {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.sk-cardrow > span:first-child {
+  flex: 1;
+}
+.sk-add,
+.sk-del {
+  width: 10px;
+  height: 4px;
+  border-radius: 2px;
+}
+.sk-add { background: var(--success); }
+.sk-del { background: var(--error); }
 .columns {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));

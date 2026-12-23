@@ -214,6 +214,26 @@ function SourceControl({ changed, commits, actions }) {
   const [historyExpanded, setHistoryExpanded] = useState(true)
   const history = [...commits].reverse()
 
+  // line-level diff stat between a commit and the one before it
+  const lineStats = (files = {}, previous = {}) => {
+    let added = 0
+    let removed = 0
+    new Set([...Object.keys(files), ...Object.keys(previous)]).forEach((name) => {
+      const before = previous[name]
+      const after = files[name]
+      if (before === after) return
+      const counts = new Map()
+      ;(before ?? '').split('\n').forEach((line) => counts.set(line, (counts.get(line) ?? 0) + 1))
+      ;(after ?? '').split('\n').forEach((line) => {
+        const n = counts.get(line) ?? 0
+        if (n > 0) counts.set(line, n - 1)
+        else added++
+      })
+      counts.forEach((n) => { removed += n })
+    })
+    return { added, removed }
+  }
+
   const sectionTitle = (label, expanded, onToggle, extra) => (
     <button className="sc-section-title" aria-expanded={expanded} onClick={onToggle}>
       <Icon name={expanded ? 'chevronDown' : 'chevronRight'} size={14} />
@@ -268,18 +288,31 @@ function SourceControl({ changed, commits, actions }) {
         {historyExpanded && (
           <div className="sc-commit-list">
             {!history.length && <p className="muted sc-empty-history">No commits yet.</p>}
-            {history.map((commit, index) => (
-              <button
-                key={commit.id}
-                className={`sc-commit-entry${index === 0 ? ' sc-commit-current' : ''}`}
-                title={`${commit.message} — ${commit.who} · ${commit.time}`}
-                onClick={() => actions.restore(commit)}
-              >
-                <span className="sc-commit-graph" aria-hidden="true"><i /></span>
-                <span className="sc-commit-message">{commit.message}</span>
-                {index === 0 && <span className="sc-head-label">main</span>}
-              </button>
-            ))}
+            {history.map((commit, index) => {
+              const { added, removed } = lineStats(commit.files, history[index + 1]?.files)
+              return (
+                <button
+                  key={commit.id}
+                  className={`sc-commit-entry${index === 0 ? ' sc-commit-current' : ''}`}
+                  title={`${commit.message} — ${commit.who} · ${commit.time}`}
+                  onClick={() => actions.restore(commit)}
+                >
+                  <span className="sc-commit-graph" aria-hidden="true"><i /></span>
+                  <span className="sc-commit-body">
+                    <span className="sc-commit-top">
+                      <span className="sc-commit-message">{commit.message}</span>
+                      {index === 0 && <span className="sc-head-label">main</span>}
+                    </span>
+                    <span className="sc-commit-meta">
+                      <span>{commit.who}</span>
+                      <span>{commit.time}</span>
+                      <span className="sc-diff-added">+{added}</span>
+                      <span className="sc-diff-removed">−{removed}</span>
+                    </span>
+                  </span>
+                </button>
+              )
+            })}
           </div>
         )}
       </section>

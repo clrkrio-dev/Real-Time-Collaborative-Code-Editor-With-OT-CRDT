@@ -20,9 +20,34 @@ export default function Welcome({ names, actions }) {
             <button className="primary" onClick={actions.invite}>Open a second window</button>
           </div>
           <div className="art" aria-hidden="true">
-            {['#3fb950', '#bc8cff', '#d29922', '#58a6ff'].map((c, i) => (
-              <div key={c} style={{ marginLeft: (i % 2) * 24 }}><i style={{ background: c }} /><span style={{ width: 150 - i * 22 }} /><em style={{ background: c }} /></div>
-            ))}
+            <div className="sk-window">
+              <div className="sk-titlebar"><span /></div>
+              <div className="sk-body">
+                <div className="sk-side">
+                  <div className="sk-new"><b>+</b><span style={{ width: 52 }} /></div>
+                  <div className="sk-row"><i className="sk-square" style={{ background: 'var(--warning)' }} /><span style={{ width: 40 }} /></div>
+                  <div className="sk-row sk-on"><i className="sk-ring" /><span style={{ width: 60 }} /></div>
+                  <div className="sk-row"><i className="sk-ring" /><span style={{ width: 46 }} /></div>
+                  <div className="sk-row"><i className="sk-square" style={{ background: 'var(--purple)' }} /><span style={{ width: 30 }} /></div>
+                  <div className="sk-row"><i className="sk-dot" /><span style={{ width: 58 }} /></div>
+                  <div className="sk-row"><i className="sk-dot" /><span style={{ width: 42 }} /></div>
+                  <div className="sk-row"><i className="sk-ring" /><span style={{ width: 50 }} /></div>
+                  <div className="sk-row"><i className="sk-branch">⑂</i><span style={{ width: 32 }} /></div>
+                </div>
+                <div className="sk-main">
+                  <div className="sk-head"><span style={{ width: 74 }} /></div>
+                  <div className="sk-bubble"><span style={{ width: '70%' }} /></div>
+                  <div className="sk-line"><b className="sk-check">✓</b><span style={{ width: 64 }} /></div>
+                  <div className="sk-line"><b className="sk-check">✓</b><span style={{ width: 52 }} /></div>
+                  <div className="sk-line"><i className="sk-ring" /><span style={{ width: 38 }} /></div>
+                  <div className="sk-card">
+                    <div className="sk-cardrow"><span style={{ width: 72 }} /><span className="sk-add" /><span className="sk-del" /></div>
+                    <div className="sk-cardrow"><span style={{ width: 54 }} /><span className="sk-add" /><span className="sk-del" /></div>
+                  </div>
+                  <div className="sk-card sk-single"><span style={{ width: 58 }} /></div>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
         <div className="columns">
