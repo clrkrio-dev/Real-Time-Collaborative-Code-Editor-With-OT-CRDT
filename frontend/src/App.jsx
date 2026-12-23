@@ -31,6 +31,11 @@ const modelFor = (name) => {
   const uri = uriFor(name)
   return monaco.editor.getModel(uri) || monaco.editor.createModel(ws.files.get(name).toString(), languageOf(name), uri)
 }
+// dispose after React has swapped the editor to its next model, so the binding is not destroyed twice
+const disposeModel = (name) => {
+  const model = monaco.editor.getModel(uriFor(name))
+  if (model) setTimeout(() => { if (!model.isDisposed()) model.dispose() }, 0)
+}
 
 export default function App() {
   const [, refresh] = useReducer((n) => n + 1, 0)
@@ -44,7 +49,9 @@ export default function App() {
   const [active, setActive] = useState(WELCOME)
   const [view, setView] = useState('files')
   const [layout, setLayout] = useState({ sidebar: true, panel: false, chat: false, split: false })
-  const [splitFile, setSplitFile] = useState(null)
+  const [splitTabs, setSplitTabs] = useState([])
+  const [splitActive, setSplitActive] = useState(null)
+  const [draft, setDraft] = useState(null)
   const [panelSizes, setPanelSizes] = useState({
     sidebar: window.innerWidth <= 720 ? 180 : 250,
     chat: 270,
@@ -75,7 +82,8 @@ export default function App() {
   const folderPaths = [...ws.folders.keys()].sort()
   const contents = snapshot(ws.files)
   const file = ws.files.has(active) ? active : null
-  const splitName = splitFile && ws.files.has(splitFile) ? splitFile : null
+  const splitOpen = splitTabs.filter((name) => ws.files.has(name))
+  const splitName = splitOpen.includes(splitActive) ? splitActive : splitOpen.at(-1) ?? null
   const changed = names.filter((n) => contents[n] !== ws.base.get(n))
   const me = ws.me
   const peers = [...ws.awareness.getStates()].filter(([, s]) => s.user).map(([id, s]) => ({ id, ...s.user, file: s.file, me: id === ws.doc.clientID }))
@@ -99,7 +107,7 @@ export default function App() {
   }
   const toggle = (key) => setLayout((l) => ({ ...l, [key]: !l[key] }))
   const toggleSplit = () => {
-    if (!layout.split && !splitName) setSplitFile(file)
+    if (!layout.split && !splitOpen.length && file) { setSplitTabs([file]); setSplitActive(file) }
     toggle('split')
   }
   const show = (id) => { setView(id); setLayout((l) => ({ ...l, sidebar: true })) }
@@ -112,98 +120,137 @@ export default function App() {
     if (!existing) return ws.files.set(name, new Y.Text(text))
     ws.doc.transact(() => { existing.delete(0, existing.length); existing.insert(0, text) })
   }
-  const newFile = () => setDialog({
-    title: 'New file path',
-    input: true,
-    value: 'untitled.js',
-    text: 'Use a relative path to place the file in a folder, for example src/app.js.',
-    onOk: (value) => {
-      const path = normalizePath(value)
-      const existsAsFolder = folderPaths.includes(path) || names.some((name) => name.startsWith(`${path}/`))
-      if (!isValidPath(path) || existsAsFolder) {
-        setDialog({ title: 'Invalid file path', text: 'Enter a valid relative file path that does not name an existing folder.', onOk: () => {} })
-        return
-      }
-      if (!ws.files.has(path)) write(path, '')
-      open(path)
-    },
-  })
-  const newFolder = () => setDialog({
-    title: 'New folder path',
-    input: true,
-    value: 'new-folder',
-    text: 'Use a relative path to create nested folders, for example src/components.',
-    onOk: (value) => {
-      const path = normalizePath(value)
-      const exists = folderPaths.includes(path) || names.some((name) => name === path || name.startsWith(`${path}/`))
-      if (!isValidPath(path) || exists || ws.files.has(path)) {
-        setDialog({ title: 'Invalid folder path', text: 'Enter a valid relative path that does not already exist.', onOk: () => {} })
-        return
-      }
-      ws.folders.set(path, true)
-    },
-  })
+  const newFile = (parent = '') => { show('files'); setDraft({ kind: 'file', parent }) }
+  const newFolder = (parent = '') => { show('files'); setDraft({ kind: 'folder', parent }) }
   const remove = (name) => setDialog({
     title: `Delete ${name}?`,
     text: 'This removes it for everyone in the session.',
     onOk: () => {
       close(name)
-      if (splitFile === name) setSplitFile(null)
+      setSplitTabs((tabs) => tabs.filter((tab) => tab !== name))
+      setSplitActive((current) => (current === name ? null : current))
       ws.doc.transact(() => { ws.files.delete(name); ws.base.delete(name) })
-      monaco.editor.getModel(uriFor(name))?.dispose()
+      disposeModel(name)
     },
   })
   const removeFolder = (path) => setDialog({
     title: `Delete folder "${path}"?`,
     text: 'This removes the folder and everything inside it for everyone in the session.',
     onOk: () => {
-      if (splitFile?.startsWith(`${path}/`)) setSplitFile(null)
+      const prefix = `${path}/`
+      setSplitTabs((tabs) => tabs.filter((tab) => !tab.startsWith(prefix)))
+      setSplitActive((current) => (current?.startsWith(prefix) ? null : current))
       ws.doc.transact(() => {
-        const prefix = `${path}/`
         names.filter((name) => name.startsWith(prefix)).forEach((name) => {
           close(name)
           ws.files.delete(name)
           ws.base.delete(name)
-          monaco.editor.getModel(uriFor(name))?.dispose()
+          disposeModel(name)
         })
         folderPaths.filter((folder) => folder === path || folder.startsWith(prefix)).forEach((folder) => ws.folders.delete(folder))
       })
     },
   })
 
-  // open a file in the second split pane (turning the split on when needed)
+  // open a file in the second split group (turning the split on when needed)
   const openToSide = (name) => {
     if (!ws.files.has(name)) return
-    if (!file) open(name)
-    setSplitFile(name)
+    setSplitTabs((tabs) => (tabs.includes(name) ? tabs : [...tabs, name]))
+    setSplitActive(name)
     setLayout((l) => ({ ...l, split: true }))
   }
-  const rename = (name) => setDialog({
-    title: `Rename ${name}`,
-    input: true,
-    value: name,
-    text: 'Use a relative path to move the file into a folder.',
-    onOk: (value) => {
-      const path = normalizePath(value)
-      if (path === name) return
-      const taken = ws.files.has(path) || ws.folders.has(path) || [...ws.files.keys()].some((n) => n.startsWith(`${path}/`))
-      if (!isValidPath(path) || taken) {
-        setDialog({ title: 'Invalid file path', text: 'Enter a valid relative path that is not already in use.', onOk: () => {} })
-        return
-      }
-      const text = ws.files.get(name)?.toString() ?? ''
+  const closeSplit = (name) => {
+    const rest = splitTabs.filter((tab) => tab !== name)
+    setSplitTabs(rest)
+    if (splitActive === name) setSplitActive(rest.at(-1) ?? null)
+    if (!rest.length) setLayout((l) => ({ ...l, split: false }))
+  }
+  const swapPanes = () => {
+    if (!file || !splitName) return
+    const left = file
+    open(splitName)
+    setSplitTabs((tabs) => {
+      const rest = tabs.filter((tab) => tab !== splitName)
+      return rest.includes(left) ? rest : [...rest, left]
+    })
+    setSplitActive(left)
+  }
+  const rename = (name) => { show('files'); setDraft({ kind: 'rename', target: name }) }
+  const renameFolder = (path) => { show('files'); setDraft({ kind: 'rename', target: path, folder: true }) }
+  // commit the inline tree input; fromBlur cancels on invalid input instead of showing an error
+  const submitDraft = (value, fromBlur = false) => {
+    if (!draft) return
+    const target = draft.target
+    const fail = (message) => {
+      if (fromBlur) setDraft(null)
+      else setDraft((current) => ({ ...current, error: message }))
+    }
+    let path = normalizePath(value)
+    if (!path) return fail('A name is required')
+    if (draft.kind !== 'rename' && draft.parent) path = `${draft.parent}/${path}`
+    // a bare name renames in place; a path with "/" moves the file
+    if (draft.kind === 'rename' && target && !path.includes('/')) {
+      const parent = target.split('/').slice(0, -1).join('/')
+      path = parent ? `${parent}/${path}` : path
+    }
+    if (!isValidPath(path)) return fail('That is not a valid path')
+    if (draft.kind === 'rename' && path === target) return setDraft(null)
+    const clash = ws.files.has(path)
+      || ws.folders.has(path)
+      || [...ws.files.keys()].some((name) => name.startsWith(`${path}/`))
+      || path.split('/').slice(0, -1).some((_, i, parts) => ws.files.has(parts.slice(0, i + 1).join('/')))
+    if (clash) return fail(`${path} already exists`)
+
+    if (draft.kind === 'file') {
+      write(path, '')
+      open(path)
+      setDraft(null)
+      return
+    }
+    if (draft.kind === 'folder') {
+      ws.folders.set(path, true)
+      setDraft(null)
+      return
+    }
+    if (draft.kind === 'rename' && draft.folder) {
+      if (path.startsWith(`${target}/`)) return fail('Cannot move a folder inside itself')
+      const prefix = `${target}/`
+      const remap = (name) => (name === target || name?.startsWith(prefix) ? path + name.slice(target.length) : name)
       ws.doc.transact(() => {
-        ws.files.set(path, new Y.Text(text))
-        ws.files.delete(name)
-        if (ws.base.has(name)) { ws.base.set(path, ws.base.get(name)); ws.base.delete(name) }
+        ;[...ws.files.keys()].filter((name) => name.startsWith(prefix)).forEach((name) => {
+          const next = remap(name)
+          ws.files.set(next, new Y.Text(ws.files.get(name).toString()))
+          ws.files.delete(name)
+          if (ws.base.has(name)) { ws.base.set(next, ws.base.get(name)); ws.base.delete(name) }
+          disposeModel(name)
+        })
+        ;[...ws.folders.keys()].filter((folder) => folder === target || folder.startsWith(prefix)).forEach((folder) => {
+          ws.folders.set(remap(folder), true)
+          ws.folders.delete(folder)
+        })
       })
-      monaco.editor.getModel(uriFor(name))?.dispose()
-      setTabs((tabs) => tabs.map((tab) => (tab === name ? path : tab)))
-      setActive((current) => (current === name ? path : current))
-      setSplitFile((current) => (current === name ? path : current))
-      setDiff((current) => (current === name ? null : current))
-    },
-  })
+      setTabs((tabs) => tabs.map(remap))
+      setActive((current) => remap(current))
+      setSplitTabs((tabs) => tabs.map(remap))
+      setSplitActive((current) => remap(current))
+      setDiff((current) => (remap(current) !== current ? null : current))
+      setDraft(null)
+      return
+    }
+    const text = ws.files.get(target)?.toString() ?? ''
+    ws.doc.transact(() => {
+      ws.files.set(path, new Y.Text(text))
+      ws.files.delete(target)
+      if (ws.base.has(target)) { ws.base.set(path, ws.base.get(target)); ws.base.delete(target) }
+    })
+    disposeModel(target)
+    setTabs((tabs) => tabs.map((tab) => (tab === target ? path : tab)))
+    setActive((current) => (current === target ? path : current))
+    setSplitTabs((tabs) => tabs.map((tab) => (tab === target ? path : tab)))
+    setSplitActive((current) => (current === target ? path : current))
+    setDiff((current) => (current === target ? null : current))
+    setDraft(null)
+  }
   const duplicate = (name) => {
     if (!ws.files.has(name)) return
     const parts = name.split('/')
@@ -287,8 +334,9 @@ export default function App() {
   }, [])
 
   const actions = {
-    newFile, newFolder, open, remove, removeFolder, run: () => run(), commit, restore, set, invite,
-    openToSide, rename, duplicate, copyPath, download,
+    newFile: () => newFile(), newFolder: () => newFolder(), newFileIn: newFile, newFolderIn: newFolder,
+    open, remove, removeFolder, run: () => run(), commit, restore, set, invite,
+    openToSide, rename, renameFolder, duplicate, copyPath, download,
     openFile: () => fileInput.current.click(), openFolder: () => folderInput.current.click(),
     palette: () => setPalette(true), diff: (name) => setDiff(name),
   }
@@ -349,7 +397,7 @@ export default function App() {
         <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} onLogout={() => navigate('logout')} />
         {layout.sidebar && (
           <>
-            <Sidebar style={{ width: panelSizes.sidebar }} view={view} names={names} folders={folderPaths} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} account={me} settings={settings} actions={actions} />
+            <Sidebar style={{ width: panelSizes.sidebar }} view={view} names={names} folders={folderPaths} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} account={me} settings={settings} actions={actions} draft={draft} onDraftCommit={submitDraft} onDraftCancel={() => setDraft(null)} />
             <ResizeHandle label="Resize sidebar" axis="x" value={panelSizes.sidebar} min={180} max={480} onResize={(value) => resize('sidebar', value)} />
           </>
         )}
@@ -377,19 +425,35 @@ export default function App() {
               layout.split ? (
                 <>
                   <div className="split-pane" style={{ flexBasis: `${panelSizes.split}%` }}>
-                    <PaneHeader file={file} files={names} changed={changed.includes(file)} onPick={open} onClose={() => close(file)} closeLabel={`Close ${file}`}>
+                    <PaneHeader
+                      tabs={tabs.filter((t) => t !== WELCOME && ws.files.has(t))}
+                      active={file}
+                      files={names}
+                      changed={changed}
+                      onSelect={open}
+                      onClose={close}
+                      onAdd={open}
+                    >
                       <button aria-label="Run file" title="Run file" onClick={() => run(file)}><Icon name="run" size={15} /></button>
                     </PaneHeader>
                     <Editor key="main" model={modelFor(file)} ytext={ws.files.get(file)} awareness={ws.awareness} settings={settings} onReady={onReady} onCursor={setCursor} onRun={() => run(file)} />
                   </div>
                   <ResizeHandle label="Resize editor split" axis="x" percentage value={panelSizes.split} min={25} max={75} onResize={(value) => resize('split', value)} />
                   <div className="split-pane split-pane-secondary">
-                    <PaneHeader file={splitName} files={names} changed={splitName ? changed.includes(splitName) : false} onPick={setSplitFile} onClose={() => toggle('split')} closeLabel="Close split editor">
-                      <button aria-label="Swap editors" title="Swap editors" disabled={!splitName || !file} onClick={() => { const previous = file; open(splitName); setSplitFile(previous) }}><Icon name="swap" size={13} /></button>
+                    <PaneHeader
+                      tabs={splitOpen}
+                      active={splitName}
+                      files={names}
+                      changed={changed}
+                      onSelect={setSplitActive}
+                      onClose={closeSplit}
+                      onAdd={openToSide}
+                    >
+                      <button aria-label="Swap editors" title="Swap editors" disabled={!splitName || !file} onClick={swapPanes}><Icon name="swap" size={13} /></button>
                     </PaneHeader>
                     {splitName
                       ? <Editor key="split" model={modelFor(splitName)} ytext={splitName === file ? undefined : ws.files.get(splitName)} awareness={ws.awareness} settings={settings} onRun={() => run(splitName)} />
-                      : <p className="muted split-empty">Pick a file for this pane.</p>}
+                      : <p className="muted split-empty">Open a file in this pane.</p>}
                   </div>
                 </>
               ) : (

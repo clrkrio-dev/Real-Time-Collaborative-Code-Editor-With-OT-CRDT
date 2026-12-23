@@ -20,7 +20,7 @@ export default function Welcome({ names, actions }) {
             <button className="primary" onClick={actions.invite}>Open a second window</button>
           </div>
           <div className="art" aria-hidden="true">
-            {['#5eead4', '#ff9b85', '#fbd35a', '#b9a4ff'].map((c, i) => (
+            {['#3fb950', '#bc8cff', '#d29922', '#58a6ff'].map((c, i) => (
               <div key={c} style={{ marginLeft: (i % 2) * 24 }}><i style={{ background: c }} /><span style={{ width: 150 - i * 22 }} /><em style={{ background: c }} /></div>
             ))}
           </div>

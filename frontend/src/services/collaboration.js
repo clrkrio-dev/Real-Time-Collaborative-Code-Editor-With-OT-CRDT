@@ -26,7 +26,7 @@ export class Session {
 }
 
 const KEY = 'tandem-workspace-v1'
-const PEOPLE = [['Kai', '#5eead4'], ['Mika', '#ff9b85'], ['Jun', '#fbd35a'], ['Ari', '#b9a4ff'], ['Sol', '#7cc4ff'], ['Noa', '#f9a8d4']]
+const PEOPLE = [['Kai', '#3fb950'], ['Mika', '#bc8cff'], ['Jun', '#d29922'], ['Ari', '#58a6ff'], ['Sol', '#56d364'], ['Noa', '#f85149']]
 
 const toBase64 = (u8) => { let s = ''; u8.forEach((b) => (s += String.fromCharCode(b))); return btoa(s) }
 const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))

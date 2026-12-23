@@ -37,16 +37,43 @@ const define = (name, base, c) =>
       'editorLineNumber.foreground': c.num,
       'editorLineNumber.activeForeground': c.accent,
       'editorCursor.foreground': c.accent,
+      'editor.selectionBackground': c.selection,
+      'editor.inactiveSelectionBackground': c.selectionSoft,
+      'editor.selectionHighlightBackground': c.selectionSoft,
+      'editor.wordHighlightBackground': c.selectionSoft,
+      'editor.wordHighlightStrongBackground': c.selectionSoft,
+      'editor.findMatchBackground': c.find,
+      'editor.findMatchHighlightBackground': c.selectionSoft,
+      'editorBracketMatch.border': c.accent,
+      'editorIndentGuide.background1': c.indent,
+      'editorIndentGuide.activeBackground1': c.indentActive,
+      'editorWidget.background': c.widget,
+      'editorWidget.border': c.border,
+      'editorSuggestWidget.background': c.widget,
+      'editorSuggestWidget.border': c.border,
+      'editorSuggestWidget.selectedBackground': c.selection,
+      'editorHoverWidget.background': c.widget,
+      'editorHoverWidget.border': c.border,
+      'minimap.background': c.bg,
+      'scrollbarSlider.background': c.scroll,
+      'scrollbarSlider.hoverBackground': c.scrollHover,
+      'scrollbarSlider.activeBackground': c.scrollHover,
     },
   })
 
 define('tandem-dark', 'vs-dark', {
-  bg: '#10151b', line: '#19212a', num: '#5d6b7a', accent: '#5eead4',
-  comment: '8593a5', keyword: 'c4a7ff', string: 'f6c177', number: 'ff9b85', type: '7cc4ff',
+  bg: '#0d1117', line: '#161b22', num: '#8b949e', accent: '#3fb950',
+  comment: '8b949e', keyword: 'bc8cff', string: '56d364', number: 'd29922', type: '58a6ff',
+  selection: '#3fb95033', selectionSoft: '#3fb9501a', find: '#d2992255',
+  indent: '#21262d', indentActive: '#30363d', widget: '#161b22', border: '#30363d',
+  scroll: '#484f5866', scrollHover: '#484f5899',
 })
 define('tandem-light', 'vs', {
-  bg: '#ffffff', line: '#f0f4f7', num: '#8794a3', accent: '#0f766e',
-  comment: '5d6977', keyword: '6d28d9', string: '9a4d00', number: 'b4232f', type: '075da8',
+  bg: '#ffffff', line: '#f6f8fa', num: '#59636e', accent: '#1a7f37',
+  comment: '59636e', keyword: '8250df', string: '1a7f37', number: '9a6700', type: '0969da',
+  selection: '#1a7f3726', selectionSoft: '#1a7f3714', find: '#9a670033',
+  indent: '#e6eaef', indentActive: '#d0d7de', widget: '#ffffff', border: '#d0d7de',
+  scroll: '#8c959f55', scrollHover: '#8c959f88',
 })
 
 // CommonJS output lets the Run button execute files that use `export`

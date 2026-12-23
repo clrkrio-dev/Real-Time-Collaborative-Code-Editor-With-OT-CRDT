@@ -19,7 +19,12 @@ function deferred(awareness) {
       wrapped.set(fn, later)
       awareness.on(event, later)
     },
-    off: (event, fn) => { awareness.off(event, wrapped.get(fn)); wrapped.delete(fn) },
+    off: (event, fn) => {
+      const later = wrapped.get(fn)
+      if (!later) return
+      awareness.off(event, later)
+      wrapped.delete(fn)
+    },
   }
 }
 
