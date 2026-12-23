@@ -131,7 +131,7 @@ export function FileIcon({ name, size = 14 }) {
 export const Logo = ({ size = 18 }) => (
   <svg className="codeduo-icon" width={size} height={size} viewBox="0 0 28 28" aria-hidden="true">
     <path d="m10 7-6 7 6 7" fill="none" stroke="#3fb950" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="m18 7 6 7-6 7" fill="none" stroke="#bc8cff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-    <path d="m16 9-4 10" fill="none" stroke="#58a6ff" strokeWidth="2.4" strokeLinecap="round" />
+    <path d="m18 7 6 7-6 7" fill="none" stroke="#3fb950" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+    <path d="m16 9-4 10" fill="none" stroke="#56d364" strokeWidth="2.4" strokeLinecap="round" />
   </svg>
 )

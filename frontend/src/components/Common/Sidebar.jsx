@@ -329,7 +329,7 @@ export default function Sidebar({ view, ...p }) {
       {view === 'branch' && <SourceControl changed={p.changed} commits={p.commits} actions={p.actions} />}
       {view === 'run' && (
         <>
-          <p className="muted">Runs the open JavaScript or TypeScript file in an isolated worker.</p>
+          <p className="muted">Runs the open JavaScript or TypeScript file in an isolated worker, or Python with the Pyodide runtime.</p>
           <button className="primary" onClick={p.actions.run}>Run {p.active || 'file'}</button>
         </>
       )}

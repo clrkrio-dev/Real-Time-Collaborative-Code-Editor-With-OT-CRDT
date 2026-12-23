@@ -287,9 +287,9 @@ export default function App() {
   }
   const run = async (name = file) => {
     setLayout((l) => ({ ...l, panel: true }))
-    if (!name || !ws.files.has(name)) return print('Open a .js or .ts file first.')
+    if (!name || !ws.files.has(name)) return print('Open a code file first.')
     print(`$ run ${name}`)
-    print(...(await runCode(modelFor(name))))
+    print(...(await runCode(modelFor(name), print)))
   }
   const command = (input) => {
     const [cmd, arg] = input.trim().split(/\s+/)
@@ -486,9 +486,25 @@ export default function App() {
                 who: me.name,
                 color: me.color,
                 time: now(),
+                createdAt: Date.now(),
                 text,
                 ...(file ? { file, line: cursor.lineNumber } : {}),
               }])}
+              onEdit={(id, text) => {
+                const index = ws.chat.toArray().findIndex((m) => m.id === id)
+                const message = ws.chat.get(index)
+                if (!message || message.senderId !== ws.doc.clientID || !message.createdAt || Date.now() - message.createdAt > 15 * 60 * 1000) return
+                ws.doc.transact(() => {
+                  ws.chat.delete(index, 1)
+                  ws.chat.insert(index, [{ ...message, text, edited: true }])
+                })
+              }}
+              onDelete={(id) => {
+                const index = ws.chat.toArray().findIndex((m) => m.id === id)
+                const message = ws.chat.get(index)
+                if (!message || message.senderId !== ws.doc.clientID) return
+                ws.chat.delete(index, 1)
+              }}
               onReact={(messageId, emoji) => ws.doc.transact(() => {
                 const key = `${messageId}:${emoji}:${ws.doc.clientID}`
                 ws.chatReactions.set(key, !ws.chatReactions.get(key))

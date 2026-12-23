@@ -19,50 +19,85 @@ export function Terminal({ lines, onCommand, onClose, style }) {
   )
 }
 
-export function Chat({ messages, reactions, userId, onSend, onReact, onOpenLocation, onClose, style }) {
+export function Chat({ messages, reactions, userId, onSend, onEdit, onDelete, onReact, onOpenLocation, onClose, style }) {
   const [text, setText] = useState('')
+  const [editing, setEditing] = useState(null)
   const end = useRef(null)
   const reactionOptions = ['👍', '❤️', '🎉']
   const reactionEntries = [...(reactions?.entries() ?? [])]
+  const editWindow = 15 * 60 * 1000
   useEffect(() => { end.current?.scrollIntoView({ block: 'nearest' }) }, [messages.length])
+
+  const saveEdit = (event) => {
+    event.preventDefault()
+    const value = editing.text.trim()
+    if (value) onEdit(editing.id, value)
+    setEditing(null)
+  }
 
   return (
     <aside className="chat" style={style}>
       <h2><span>Team chat</span><button aria-label="Close chat" onClick={onClose}><Icon name="close" size={14} /></button></h2>
       <div className="messages">
         {!messages.length && <p className="muted">No messages yet. Say hello.</p>}
-        {messages.map((m, i) => (
-          <div key={m.id ?? i} className={`message${m.senderId === userId ? ' message-own' : ''}`}>
-            <div className="message-heading">
-              <b style={{ '--c': m.color }}>{m.who}</b><small>{m.time}</small>
+        {messages.map((m, i) => {
+          const own = m.senderId === userId
+          const canEdit = own && m.id && m.createdAt && Date.now() - m.createdAt < editWindow
+          const canDelete = own && m.id
+          const isEditing = editing?.id === m.id
+          return (
+            <div key={m.id ?? i} className={`message${own ? ' message-own' : ''}`}>
+              <div className="message-heading">
+                <b style={{ '--c': m.color }}>{m.who}</b><small>{m.time}</small>
+              </div>
+              {isEditing ? (
+                <form className="message-edit" onSubmit={saveEdit}>
+                  <input
+                    autoFocus
+                    aria-label="Edit message"
+                    value={editing.text}
+                    onChange={(e) => setEditing({ ...editing, text: e.target.value })}
+                    onKeyDown={(e) => e.key === 'Escape' && setEditing(null)}
+                  />
+                  <button className="primary" aria-label="Save message">Save</button>
+                  <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+                </form>
+              ) : (
+                <p className="message-bubble">{m.text}{m.edited && <small className="edited-tag"> (edited)</small>}</p>
+              )}
+              {m.file && (
+                <button className="message-location" onClick={() => onOpenLocation(m.file, m.line)} title={`Open ${m.file} at line ${m.line}`}>
+                  <FileIcon name={m.file} size={13} /> {m.file} · Ln {m.line}
+                </button>
+              )}
+              {(canEdit || canDelete) && !isEditing && (
+                <div className="message-actions">
+                  {canEdit && <button onClick={() => setEditing({ id: m.id, text: m.text })}>Edit</button>}
+                  {canDelete && <button onClick={() => onDelete(m.id)}>Delete</button>}
+                </div>
+              )}
+              <div className="message-reactions" aria-label="Message reactions">
+                {reactionOptions.map((emoji) => {
+                  const messageId = m.id ?? `legacy-${i}`
+                  const prefix = `${messageId}:${emoji}:`
+                  const count = reactionEntries.filter(([key, active]) => key.startsWith(prefix) && active).length
+                  const pressed = reactions?.get(`${prefix}${userId}`) === true
+                  return (
+                    <button
+                      key={emoji}
+                      className={pressed ? 'reaction-on' : ''}
+                      aria-label={`${pressed ? 'Remove' : 'Add'} ${emoji} reaction${count ? `, ${count} total` : ''}`}
+                      aria-pressed={pressed}
+                      onClick={() => onReact(messageId, emoji)}
+                    >
+                      {emoji}{count > 0 && <span>{count}</span>}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
-            <p className="message-bubble">{m.text}</p>
-            {m.file && (
-              <button className="message-location" onClick={() => onOpenLocation(m.file, m.line)} title={`Open ${m.file} at line ${m.line}`}>
-                <FileIcon name={m.file} size={13} /> {m.file} · Ln {m.line}
-              </button>
-            )}
-            <div className="message-reactions" aria-label="Message reactions">
-              {reactionOptions.map((emoji) => {
-                const messageId = m.id ?? `legacy-${i}`
-                const prefix = `${messageId}:${emoji}:`
-                const count = reactionEntries.filter(([key, active]) => key.startsWith(prefix) && active).length
-                const pressed = reactions?.get(`${prefix}${userId}`) === true
-                return (
-                  <button
-                    key={emoji}
-                    className={pressed ? 'reaction-on' : ''}
-                    aria-label={`${pressed ? 'Remove' : 'Add'} ${emoji} reaction${count ? `, ${count} total` : ''}`}
-                    aria-pressed={pressed}
-                    onClick={() => onReact(messageId, emoji)}
-                  >
-                    {emoji}{count > 0 && <span>{count}</span>}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-        ))}
+          )
+        })}
         <div ref={end} />
       </div>
       <form onSubmit={(e) => { e.preventDefault(); if (text.trim()) onSend(text.trim()); setText('') }}>
