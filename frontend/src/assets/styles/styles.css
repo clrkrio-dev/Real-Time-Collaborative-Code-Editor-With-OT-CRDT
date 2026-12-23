@@ -191,19 +191,10 @@ kbd {
   inset: 0;
   background: #0008;
 }
-.command {
-  margin: 0 auto;
-  flex: 0 1 460px;
-  justify-content: center;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--mute);
-  white-space: nowrap;
-  overflow: hidden;
-}
 .window-tools {
   display: flex;
   align-items: center;
+  margin-left: auto;
 }
 .window-tools .win {
   height: 40px;
@@ -1005,8 +996,50 @@ main {
 }
 .empty {
   margin: auto;
-  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 26px;
   color: var(--mute);
+}
+.empty-watermark {
+  opacity: .08;
+  pointer-events: none;
+}
+.empty-actions {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 320px;
+  margin: 0;
+  padding: 0;
+}
+.empty-actions li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mute);
+}
+.empty-actions li span {
+  flex: 1;
+}
+.empty-actions kbd {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.empty-actions kbd b {
+  min-width: 20px;
+  display: inline-flex;
+  justify-content: center;
+  padding: 2px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--soft);
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 500;
 }
 
 .welcome {
