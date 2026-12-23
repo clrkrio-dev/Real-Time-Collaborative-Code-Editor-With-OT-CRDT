@@ -1,11 +1,8 @@
 import { useState } from 'react'
 import { Logo } from '../components/Common/Icon.jsx'
 
-const colors = ['#80ebea', '#ff947c', '#fbd765', '#a4a9ff', '#68adf5', '#efa3c1']
-
 export default function Login({ onBack, onEnter }) {
   const [showPassword, setShowPassword] = useState(false)
-  const [cursorColor, setCursorColor] = useState(colors[0])
 
   const submit = (event) => {
     event.preventDefault()
@@ -44,23 +41,6 @@ export default function Login({ onBack, onEnter }) {
               </button>
             </span>
           </label>
-
-          <fieldset>
-            <legend>Cursor colour</legend>
-            <div className="color-options">
-              {colors.map((color) => (
-                <button
-                  type="button"
-                  aria-label={`Use cursor color ${color}`}
-                  aria-pressed={cursorColor === color}
-                  className="color-option"
-                  style={{ '--cursor': color }}
-                  onClick={() => setCursorColor(color)}
-                  key={color}
-                />
-              ))}
-            </div>
-          </fieldset>
 
           <button className="enter-editor" type="submit">Enter editor</button>
         </form>

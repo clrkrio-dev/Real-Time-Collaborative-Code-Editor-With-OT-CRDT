@@ -35,6 +35,7 @@ const fromBase64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0))
 export function createWorkspace() {
   const doc = new Y.Doc()
   const files = doc.getMap('files')
+  const folders = doc.getMap('folders')
   const base = doc.getMap('base') // last committed content, used by Source Control
   const commits = doc.getArray('commits')
   const chat = doc.getArray('chat')
@@ -69,7 +70,7 @@ export function createWorkspace() {
   if (url) new WebsocketProvider(url, 'tandem-room', doc, { awareness })
   else if (typeof BroadcastChannel !== 'undefined') connectTabs(doc, awareness)
 
-  return { doc, files, base, commits, chat, awareness, me: { name, color } }
+  return { doc, files, folders, base, commits, chat, awareness, me: { name, color } }
 }
 
 function connectTabs(doc, awareness) {

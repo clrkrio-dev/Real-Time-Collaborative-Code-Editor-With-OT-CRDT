@@ -18,6 +18,11 @@ const PATHS = {
   plus: 'M12 5v14M5 12h14',
   logout: 'M10 5H5v14h5M14 8l4 4-4 4M18 12H9',
   account: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c.8-4 3.5-6 8-6s7.2 2 8 6',
+  chevronDown: 'm6 9 6 6 6-6',
+  chevronRight: 'm9 6 6 6-6 6',
+  more: 'M5 12h.01M12 12h.01M19 12h.01',
+  collapseAll: 'M4 4h16v16H4zM4 9h16M8 6.5h.01M11 6.5h.01',
+  folderPlus: 'M3 6h6l2 3h10v11H3zM16 12v5M13.5 14.5h5',
 }
 
 export default function Icon({ name, size = 18 }) {

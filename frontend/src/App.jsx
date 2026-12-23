@@ -18,8 +18,16 @@ import { Chat, Dialog, Palette, Terminal } from './components/Common/Panels.jsx'
 const ws = createWorkspace()
 const WELCOME = 'Welcome'
 const now = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+const uriFor = (name) => monaco.Uri.parse(`file:///${name.split('/').map(encodeURIComponent).join('/')}`)
+const normalizePath = (path) => String(path ?? '').trim().replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')
+const isValidPath = (path) => path.length > 0
+  && path.split('/').every((part) => part
+    && part !== '.'
+    && part !== '..'
+    && !/[<>:"|?*]/.test(part)
+    && !Array.from(part).some((char) => char.charCodeAt(0) < 32 || char.charCodeAt(0) === 127))
 const modelFor = (name) => {
-  const uri = monaco.Uri.parse(`file:///${encodeURIComponent(name)}`)
+  const uri = uriFor(name)
   return monaco.editor.getModel(uri) || monaco.editor.createModel(ws.files.get(name).toString(), languageOf(name), uri)
 }
 
@@ -62,6 +70,7 @@ export default function App() {
   }, [])
 
   const names = [...ws.files.keys()].sort()
+  const folderPaths = [...ws.folders.keys()].sort()
   const contents = snapshot(ws.files)
   const file = ws.files.has(active) ? active : null
   const changed = names.filter((n) => contents[n] !== ws.base.get(n))
@@ -96,18 +105,76 @@ export default function App() {
     if (!existing) return ws.files.set(name, new Y.Text(text))
     ws.doc.transact(() => { existing.delete(0, existing.length); existing.insert(0, text) })
   }
-  const newFile = () => setDialog({ title: 'New file name', input: true, value: 'untitled.js', onOk: (name) => { if (!name) return; if (!ws.files.has(name)) write(name, ''); open(name) } })
-  const remove = (name) => setDialog({ title: `Delete ${name}?`, text: 'This removes it for everyone in the session.', onOk: () => { close(name); ws.files.delete(name); monaco.editor.getModels().find((m) => m.uri.path === `/${name}`)?.dispose() } })
+  const newFile = () => setDialog({
+    title: 'New file path',
+    input: true,
+    value: 'untitled.js',
+    text: 'Use a relative path to place the file in a folder, for example src/app.js.',
+    onOk: (value) => {
+      const path = normalizePath(value)
+      const existsAsFolder = folderPaths.includes(path) || names.some((name) => name.startsWith(`${path}/`))
+      if (!isValidPath(path) || existsAsFolder) {
+        setDialog({ title: 'Invalid file path', text: 'Enter a valid relative file path that does not name an existing folder.', onOk: () => {} })
+        return
+      }
+      if (!ws.files.has(path)) write(path, '')
+      open(path)
+    },
+  })
+  const newFolder = () => setDialog({
+    title: 'New folder path',
+    input: true,
+    value: 'new-folder',
+    text: 'Use a relative path to create nested folders, for example src/components.',
+    onOk: (value) => {
+      const path = normalizePath(value)
+      const exists = folderPaths.includes(path) || names.some((name) => name === path || name.startsWith(`${path}/`))
+      if (!isValidPath(path) || exists || ws.files.has(path)) {
+        setDialog({ title: 'Invalid folder path', text: 'Enter a valid relative path that does not already exist.', onOk: () => {} })
+        return
+      }
+      ws.folders.set(path, true)
+    },
+  })
+  const remove = (name) => setDialog({
+    title: `Delete ${name}?`,
+    text: 'This removes it for everyone in the session.',
+    onOk: () => {
+      close(name)
+      ws.doc.transact(() => { ws.files.delete(name); ws.base.delete(name) })
+      monaco.editor.getModel(uriFor(name))?.dispose()
+    },
+  })
+  const removeFolder = (path) => setDialog({
+    title: `Delete folder "${path}"?`,
+    text: 'This removes the folder and everything inside it for everyone in the session.',
+    onOk: () => ws.doc.transact(() => {
+      const prefix = `${path}/`
+      names.filter((name) => name.startsWith(prefix)).forEach((name) => {
+        close(name)
+        ws.files.delete(name)
+        ws.base.delete(name)
+        monaco.editor.getModel(uriFor(name))?.dispose()
+      })
+      folderPaths.filter((folder) => folder === path || folder.startsWith(prefix)).forEach((folder) => ws.folders.delete(folder))
+    }),
+  })
   const importFiles = async (event) => {
     const picked = [...event.target.files].filter((f) => f.size < 200_000).slice(0, 40)
     event.target.value = ''
-    for (const f of picked) write(f.name, (await f.text()).replace(/\r\n/g, '\n'))
-    if (picked[0]) open(picked[0].name)
+    const imported = []
+    for (const f of picked) {
+      const path = normalizePath(f.webkitRelativePath || f.name)
+      if (!isValidPath(path)) continue
+      write(path, (await f.text()).replace(/\r\n/g, '\n'))
+      imported.push(path)
+    }
+    if (imported[0]) open(imported[0])
   }
   const download = () => {
     if (!file) return
     const a = document.createElement('a')
-    a.href = URL.createObjectURL(new Blob([contents[file]])); a.download = file; a.click()
+    a.href = URL.createObjectURL(new Blob([contents[file]])); a.download = file.split('/').at(-1); a.click()
     URL.revokeObjectURL(a.href)
   }
   const run = async (name = file) => {
@@ -159,7 +226,7 @@ export default function App() {
   }, [])
 
   const actions = {
-    newFile, open, remove, run: () => run(), commit, restore, set, invite,
+    newFile, newFolder, open, remove, removeFolder, run: () => run(), commit, restore, set, invite,
     openFile: () => fileInput.current.click(), openFolder: () => folderInput.current.click(),
     palette: () => setPalette(true), diff: (name) => setDiff(name),
   }
@@ -218,7 +285,7 @@ export default function App() {
         <ActivityBar view={view} visible={layout.sidebar} changes={changed.length} onSelect={(id) => (view === id && layout.sidebar ? toggle('sidebar') : show(id))} onLogout={() => navigate('logout')} />
         {layout.sidebar && (
           <>
-            <Sidebar style={{ width: panelSizes.sidebar }} view={view} names={names} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} account={me} settings={settings} actions={actions} />
+            <Sidebar style={{ width: panelSizes.sidebar }} view={view} names={names} folders={folderPaths} contents={contents} active={file} changed={changed} commits={ws.commits.toArray()} peers={peers} account={me} settings={settings} actions={actions} />
             <ResizeHandle label="Resize sidebar" axis="x" value={panelSizes.sidebar} min={180} max={480} onResize={(value) => resize('sidebar', value)} />
           </>
         )}
