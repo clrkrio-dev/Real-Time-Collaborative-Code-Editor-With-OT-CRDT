@@ -37,6 +37,32 @@ const disposeModel = (name) => {
   if (model) setTimeout(() => { if (!model.isDisposed()) model.dispose() }, 0)
 }
 
+// Restore this tab's previous editor UI after a refresh (per-tab, so a second
+// collaboration tab does not overwrite it). Invalid/deleted files are dropped;
+// a removed Welcome tab stays removed because an empty saved tab list is kept.
+const UI_KEY = 'codeduo-ui-v1'
+const loadUIState = () => {
+  try { return JSON.parse(sessionStorage.getItem(UI_KEY)) || {} } catch { return {} }
+}
+const savedUI = loadUIState()
+const savedObject = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
+const savedFileList = (values, allowWelcome = false) => [...new Set((Array.isArray(values) ? values : [])
+  .filter((name) => typeof name === 'string' && (ws.files.has(name) || (allowWelcome && name === WELCOME))))]
+const initialTabs = Array.isArray(savedUI.tabs) ? savedFileList(savedUI.tabs, true) : [WELCOME]
+const restoredTabs = initialTabs
+const initialActive = restoredTabs.includes(savedUI.active) ? savedUI.active : restoredTabs.at(-1) ?? null
+const initialSplitTabs = savedFileList(savedUI.splitTabs)
+const initialSplitActive = initialSplitTabs.includes(savedUI.splitActive) ? savedUI.splitActive : initialSplitTabs.at(-1) ?? null
+const savedCursor = (() => {
+  const saved = savedObject(savedUI.cursor)
+  if (saved.file !== initialActive) return { lineNumber: 1, column: 1 }
+  return {
+    lineNumber: Number.isFinite(saved.lineNumber) ? Math.max(1, Math.round(saved.lineNumber)) : 1,
+    column: Number.isFinite(saved.column) ? Math.max(1, Math.round(saved.column)) : 1,
+  }
+})()
+const initialView = ['files', 'search', 'branch', 'run', 'people', 'account', 'gear'].includes(savedUI.view) ? savedUI.view : 'files'
+
 export default function App() {
   const [, refresh] = useReducer((n) => n + 1, 0)
   const [landingView, setLandingView] = useState(() => {
@@ -45,28 +71,33 @@ export default function App() {
     if (window.location.pathname === '/editor') return 'editor'
     return 'home'
   })
-  const [tabs, setTabs] = useState([WELCOME])
-  const [active, setActive] = useState(WELCOME)
-  const [view, setView] = useState('files')
-  const [layout, setLayout] = useState({ sidebar: true, panel: false, chat: false, split: false })
-  const [splitTabs, setSplitTabs] = useState([])
-  const [splitActive, setSplitActive] = useState(null)
+  const [tabs, setTabs] = useState(restoredTabs)
+  const [active, setActive] = useState(initialActive)
+  const [view, setView] = useState(initialView)
+  const [layout, setLayout] = useState(() => ({ sidebar: true, panel: false, chat: false, split: false, ...savedObject(savedUI.layout) }))
+  const [splitTabs, setSplitTabs] = useState(initialSplitTabs)
+  const [splitActive, setSplitActive] = useState(initialSplitActive)
   const [draft, setDraft] = useState(null)
-  const [panelSizes, setPanelSizes] = useState({
+  const [panelSizes, setPanelSizes] = useState(() => ({
     sidebar: window.innerWidth <= 720 ? 180 : 250,
     chat: 270,
     terminal: 190,
     split: 50,
+    ...savedObject(savedUI.panelSizes),
+  }))
+  const [settings, setSettings] = useState(() => ({ theme: 'dark', fontSize: 14, tabSize: 2, minimap: true, wordWrap: false, ...savedObject(savedUI.settings) }))
+  const [terminal, setTerminal] = useState(() => {
+    const saved = Array.isArray(savedUI.terminal) ? savedUI.terminal.filter((line) => typeof line === 'string').slice(-300) : []
+    return saved.length ? saved : ['CodeDuo terminal. Type "help" for commands.']
   })
-  const [settings, setSettings] = useState({ theme: 'dark', fontSize: 14, tabSize: 2, minimap: true, wordWrap: false })
-  const [terminal, setTerminal] = useState(['CodeDuo terminal. Type "help" for commands.'])
-  const [cursor, setCursor] = useState({ lineNumber: 1, column: 1 })
+  const [cursor, setCursor] = useState(savedCursor)
   const [palette, setPalette] = useState(false)
   const [dialog, setDialog] = useState(null)
-  const [diff, setDiff] = useState(null)
-  const [windowState, setWindowState] = useState('open')
+  const [diff, setDiff] = useState(() => (ws.files.has(savedUI.diff) ? savedUI.diff : null))
+  const [windowState, setWindowState] = useState(() => (['open', 'minimized', 'closed'].includes(savedUI.windowState) ? savedUI.windowState : 'open'))
   const editor = useRef(null)
-  const pendingLine = useRef(null)
+  const pendingLine = useRef(savedCursor.lineNumber)
+  const pendingColumn = useRef(savedCursor.column)
   const fileInput = useRef(null)
   const folderInput = useRef(null)
   const shortcut = useRef({})
@@ -94,13 +125,25 @@ export default function App() {
   useEffect(() => { const sub = monaco.editor.onDidChangeMarkers(refresh); return () => sub.dispose() }, [])
   useEffect(() => { document.documentElement.dataset.theme = settings.theme; monaco.editor.setTheme(`tandem-${settings.theme}`) }, [settings.theme])
 
+  // save the current editor UI so a refresh returns to it instead of the hardcoded defaults
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(UI_KEY, JSON.stringify({
+        tabs, active, view, layout, panelSizes, settings,
+        terminal: terminal.slice(-100),
+        cursor: { ...cursor, file },
+        splitTabs, splitActive, diff, windowState,
+      }))
+    } catch { /* storage unavailable */ }
+  }, [tabs, active, view, layout, panelSizes, settings, terminal, cursor, file, splitTabs, splitActive, diff, windowState])
+
   const open = (name, line) => {
     setTabs((t) => (t.includes(name) ? t : [...t, name]))
-    setActive(name); setDiff(null); pendingLine.current = line ?? null
+    setActive(name); setDiff(null); pendingLine.current = line ?? null; pendingColumn.current = 1
     if (line && name === active) goTo(line)
   }
-  const goTo = (line) => { editor.current?.setPosition({ lineNumber: line, column: 1 }); editor.current?.revealLineInCenter(line); editor.current?.focus() }
-  const onReady = (ed) => { editor.current = ed; if (pendingLine.current) { goTo(pendingLine.current); pendingLine.current = null } }
+  const goTo = (line, column = 1) => { editor.current?.setPosition({ lineNumber: line, column }); editor.current?.revealLineInCenter(line); editor.current?.focus() }
+  const onReady = (ed) => { editor.current = ed; if (pendingLine.current) { goTo(pendingLine.current, pendingColumn.current); pendingLine.current = null; pendingColumn.current = 1 } }
   const close = (name) => {
     const rest = tabs.filter((t) => t !== name)
     setTabs(rest)
